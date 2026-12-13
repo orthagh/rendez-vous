@@ -1,0 +1,17 @@
+# Exceptions OSV-Scanner : chacune justifiée et datée, à réexaminer à
+# l'expiration.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-03-13
+reason = "zvariant non maintenu : dépendance D-Bus Linux uniquement (tauri-plugin-opener, tauri-plugin-single-instance), non compilée pour Windows."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-03-13
+reason = "zbus_names non maintenu : même chaîne D-Bus Linux uniquement, non compilée pour Windows."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-03-13
+reason = "zvariant_derive non maintenu : même chaîne D-Bus Linux uniquement, non compilée pour Windows."

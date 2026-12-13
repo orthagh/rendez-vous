@@ -13,6 +13,10 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # svelte-check exige TypeScript ^6 ou >= 7.1.
+      - dependency-name: typescript
+        versions: ["7.0.x"]
     groups:
       js:
         patterns: ["*"]
