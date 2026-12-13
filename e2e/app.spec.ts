@@ -282,3 +282,26 @@ test("zoome la grille horaire avec Ctrl+molette", async ({ page }) => {
   await page.keyboard.press("s");
   await expect.poll(height).toBe(zoomed);
 });
+
+test("affiche un événement sur plusieurs jours en une seule barre", async ({ page }) => {
+  await page.keyboard.press("s");
+  const grid = page.getByRole("grid", { name: "Vue de la semaine" });
+  const conges = grid.getByRole("button", { name: "Congés", exact: true });
+  // Les congés tombent dans les trois semaines à venir, selon le jour.
+  for (let i = 0; i < 3 && (await conges.count()) === 0; i++) await page.keyboard.press("PageDown");
+  await expect(conges).toHaveCount(1);
+  await expect(conges).toHaveAttribute("title", /^Congés, \d+/);
+});
+
+test("replie tout le bloc Agendas", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "narrow", "barre latérale masquée en fenêtre étroite");
+  const toggle = page.getByRole("button", { name: "Agendas", exact: true });
+  await expect(page.getByRole("checkbox", { name: "Travail" })).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("checkbox", { name: "Travail" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Travail" })).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByRole("checkbox", { name: "Travail" })).toBeVisible();
+});

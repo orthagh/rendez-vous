@@ -79,6 +79,9 @@ export function demoEvents(today: Date): CalEvent[] {
       end: allDay(d + 1),
     })),
     { ...base, id: "4", calendar_id: "perso", title: "Week-end chez les parents", start: allDay(4), end: allDay(6) },
+    // Sur plusieurs jours : une barre continue, coupée en fin de semaine.
+    { ...base, id: "conges", calendar_id: "perso", title: "Congés", start: allDay(9), end: allDay(14) },
+    { ...base, id: "salon", calendar_id: "pro", title: "Salon à Lyon", start: at(10, 9), end: at(11, 17) },
     {
       ...base,
       id: "5",

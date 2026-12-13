@@ -86,7 +86,7 @@ const groups = $derived(
   })),
 );
 
-/** Sections repliées (« À venir » ou identifiant de compte), mémorisées. */
+/** Sections repliées (« À venir », « Agendas » ou identifiant de compte), mémorisées. */
 const COLLAPSED_KEY = "rendez-vous.collapsed";
 let collapsed = $state<Set<string>>(new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]") as string[]));
 
@@ -145,9 +145,13 @@ function toggleSection(id: string) {
     {/if}
   </section>
 
-  <h2 class="heading">Agendas</h2>
+  <h2>
+    <button class="section" aria-expanded={!collapsed.has("calendars")} onclick={() => toggleSection("calendars")}>
+      <span class="caret"><Icon name="chevron-down" size={12} /></span>Agendas
+    </button>
+  </h2>
 
-  {#each groups as { account, calendars: list } (account.id)}
+  {#each collapsed.has("calendars") ? [] : groups as { account, calendars: list } (account.id)}
     <section aria-label="Agendas de {account.email}">
       <div class="account">
         <h2 title={account.email}>
@@ -224,7 +228,6 @@ function toggleSection(id: string) {
     font-size: inherit;
   }
 
-  .heading,
   .section {
     font-size: var(--text-2xs);
     font-weight: var(--weight-bold);
@@ -233,13 +236,7 @@ function toggleSection(id: string) {
     letter-spacing: 0.07em;
   }
 
-  .heading {
-    margin: 22px 0 0;
-    padding: 5px 8px;
-  }
-
   /* Titres de section (« À venir », « Agendas ») : bandeau teinté à l'accent. */
-  .heading,
   .section:not(.account-name) {
     min-height: 26px;
     border-radius: var(--radius-s);

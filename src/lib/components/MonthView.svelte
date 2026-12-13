@@ -1,6 +1,7 @@
 <script lang="ts">
-import { type DayKey, dayKey, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
+import { type DayKey, dayKey, eventDays, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
 import { type PlaceRun, placeIcon, placeRuns } from "../places";
+import { type SpanBar, spanBars, spanDates } from "../spans";
 import type { CalEvent } from "../types";
 import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
@@ -44,6 +45,30 @@ const placeOf = $derived.by(() => {
   }
   return out;
 });
+/** Événements sur plusieurs jours : barres continues sur la semaine. */
+const bars = $derived(
+  spanBars(
+    events.filter((e) => e.kind !== "working_location" && eventDays(e).length > 1),
+    days,
+    7,
+  ),
+);
+const inBars = $derived(new Set(bars.map((b) => eventKey(b.event))));
+/** Rangs de chaque case : la barre qui y commence, « covered » sous une
+ * barre venue d'un jour précédent, ou vide (pour garder l'alignement). */
+const slotsOf = $derived.by(() => {
+  const out = new Map<DayKey, (SpanBar | "covered" | null)[]>();
+  days.forEach((key, i) => {
+    const here = bars.filter((b) => b.start <= i && i < b.start + b.span);
+    const slots: (SpanBar | "covered" | null)[] = Array.from(
+      { length: Math.max(0, ...here.map((b) => b.lane + 1)) },
+      () => null,
+    );
+    for (const b of here) slots[b.lane] = b.start === i ? b : "covered";
+    out.set(key, slots);
+  });
+  return out;
+});
 const weekdays = Array.from({ length: 7 }, (_, i) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(new Date(2026, 10, 30 + i)),
 );
@@ -59,7 +84,11 @@ const MAX_VISIBLE = 3;
   <div class="cells">
     {#each days as key (key)}
       {@const date = parseDayKey(key)}
-      {@const list = byDay.get(key) ?? []}
+      {@const list = (byDay.get(key) ?? []).filter((e) => !inBars.has(eventKey(e)))}
+      {@const slots = (slotsOf.get(key) ?? []).slice(0, MAX_VISIBLE)}
+      {@const shown = list.slice(0, MAX_VISIBLE - slots.length)}
+      {@const hidden =
+        (slotsOf.get(key) ?? []).slice(MAX_VISIBLE).filter((s) => s !== null).length + list.length - shown.length}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="cell"
@@ -88,7 +117,26 @@ const MAX_VISIBLE = 3;
           {/if}
         {/if}
         <ul>
-          {#each list.slice(0, MAX_VISIBLE) as event (eventKey(event))}
+          {#each slots as slot, lane (lane)}
+            <li>
+              {#if slot && slot !== "covered"}
+                <button
+                  class="event all-day bar"
+                  class:before={slot.continuesBefore}
+                  class:after={slot.continuesAfter}
+                  style:--span={slot.span}
+                  style:--cal-color={colorOf.get(slot.event.calendar_id) ?? "var(--accent)"}
+                  title="{slot.event.title || '(Sans titre)'}, {spanDates(slot.event)}"
+                  onclick={() => onSelect(slot.event)}
+                >
+                  <span class="title">{slot.event.title || "(Sans titre)"}</span>
+                </button>
+              {:else}
+                <span class="event all-day ghost" aria-hidden="true">&nbsp;</span>
+              {/if}
+            </li>
+          {/each}
+          {#each shown as event (eventKey(event))}
             <li>
               <button
                 class="event"
@@ -104,8 +152,8 @@ const MAX_VISIBLE = 3;
             </li>
           {/each}
         </ul>
-        {#if list.length > MAX_VISIBLE}
-          <button class="more" onclick={() => onOpenDay(key)}>+{list.length - MAX_VISIBLE} autres</button>
+        {#if hidden > 0}
+          <button class="more" onclick={() => onOpenDay(key)}>+{hidden} autres</button>
         {/if}
       </div>
     {/each}
@@ -148,8 +196,10 @@ const MAX_VISIBLE = 3;
     border-left: 1px solid var(--border);
     padding: 4px;
     min-height: 0;
-    /* Laisse dépasser d'un pixel (la bordure) les bandes de lieu. */
-    overflow: clip;
+    /* Laisse dépasser les barres sur plusieurs jours vers la droite, et d'un
+     * pixel (la bordure) les bandes de lieu. */
+    overflow-x: visible;
+    overflow-y: clip;
     overflow-clip-margin: 1px;
   }
 
@@ -250,6 +300,8 @@ const MAX_VISIBLE = 3;
     margin: 2px 0 0;
     padding: 0;
     display: grid;
+    /* Colonne à la largeur de la case : les barres débordent sans l'élargir. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
 
@@ -273,6 +325,35 @@ const MAX_VISIBLE = 3;
     background: var(--event-bg-strong);
     color: var(--event-fg);
     font-weight: var(--weight-semibold);
+  }
+
+  /* Barre sur plusieurs jours : posée dans la case du premier jour, elle
+   * s'étend sur les suivantes (case : 4 px de marge, 1 px de bordure). */
+  .event.bar {
+    position: relative;
+    z-index: 1;
+    width: calc(var(--span) * 100% + (var(--span) - 1) * 9px);
+  }
+
+  .event.bar.before {
+    width: calc(var(--span) * 100% + (var(--span) - 1) * 9px + 5px);
+    margin-left: -5px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .event.bar.after {
+    width: calc(var(--span) * 100% + (var(--span) - 1) * 9px + 5px);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .event.bar.before.after {
+    width: calc(var(--span) * 100% + (var(--span) - 1) * 9px + 10px);
+  }
+
+  .event.ghost {
+    visibility: hidden;
   }
 
   .event.all-day .dot {

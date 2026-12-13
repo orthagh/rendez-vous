@@ -1,7 +1,8 @@
 <script lang="ts">
 import { flushSync } from "svelte";
-import { type DayKey, dayKey, eventKey, eventsByDay, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
+import { type DayKey, dayKey, eventKey, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
 import { placeIcon, placeRuns } from "../places";
+import { spanBars, spanDates } from "../spans";
 import type { CalEvent } from "../types";
 import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
@@ -91,13 +92,14 @@ $effect(() => {
 const todayKey = $derived(dayKey(now));
 const nowMinutes = $derived(now.getHours() * 60 + now.getMinutes());
 
-/** Journées entières et événements sur plusieurs jours : bandeau du haut. */
+/** Journées entières et événements sur plusieurs jours : barres continues en haut. */
 const banners = $derived(
-  eventsByDay(
+  spanBars(
     events.filter((e) => !isTimed(e) && e.kind !== "working_location"),
     days,
   ),
 );
+const lanes = $derived(Math.max(1, ...banners.map((b) => b.lane + 1)));
 /** Lieux de travail (« Bureau », « Domicile ») : bandes continues sous les dates. */
 const places = $derived(placeRuns(events, days));
 const isWeekend = (key: DayKey) => [0, 6].includes(parseDayKey(key).getDay());
@@ -176,16 +178,25 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   {/if}
   </div>
 
-  <div class="row allday" role="row">
+  <div class="row allday" role="row" style:--lanes={lanes}>
     <div class="gutter label">Journée</div>
-    {#each days as key (key)}
-      <div class="allday-cell" class:weekend={isWeekend(key)} role="gridcell">
-        {#each banners.get(key) ?? [] as event (eventKey(event))}
-          <button class="banner" style:--cal-color={colorOf.get(event.calendar_id) ?? "var(--accent)"} onclick={() => onSelect(event)}>
-            {event.title || "(Sans titre)"}
-          </button>
-        {/each}
-      </div>
+    <!-- Fond de chaque jour, sous les barres. -->
+    {#each days as key, i (key)}
+      <div class="allday-cell" class:weekend={isWeekend(key)} role="gridcell" style:grid-column={i + 2}></div>
+    {/each}
+    {#each banners as bar (`${bar.start}-${eventKey(bar.event)}`)}
+      <button
+        class="banner"
+        class:before={bar.continuesBefore}
+        class:after={bar.continuesAfter}
+        style:--cal-color={colorOf.get(bar.event.calendar_id) ?? "var(--accent)"}
+        style:grid-column="{bar.start + 2} / span {bar.span}"
+        style:grid-row={bar.lane + 1}
+        title="{bar.event.title || '(Sans titre)'}, {spanDates(bar.event)}"
+        onclick={() => onSelect(bar.event)}
+      >
+        {bar.event.title || "(Sans titre)"}
+      </button>
     {/each}
   </div>
 
@@ -359,10 +370,17 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
     color: var(--accent-fg);
   }
 
+  /* Une ligne par rang de barres ; les fonds de jour couvrent toutes les lignes. */
   .allday {
+    grid-template-rows: repeat(var(--lanes), minmax(26px, auto));
     border-bottom: 1px solid var(--border);
     max-height: 96px;
     overflow-y: auto;
+  }
+
+  .allday > .label,
+  .allday-cell {
+    grid-row: 1 / -1;
   }
 
   .label {
@@ -373,17 +391,14 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   }
 
   .allday-cell {
-    display: grid;
-    align-content: start;
-    gap: 2px;
-    padding: 2px;
-    min-height: 26px;
     border-left: 1px solid var(--border);
   }
 
   .banner {
     display: block;
+    align-self: center;
     min-height: 0;
+    margin: 2px 3px;
     padding: 2px 8px;
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
@@ -394,6 +409,19 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
     border-radius: var(--radius-s);
     background: var(--event-bg-strong);
     color: var(--event-fg);
+  }
+
+  /* Barre qui commence avant la vue ou continue après : bord droit. */
+  .banner.before {
+    margin-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .banner.after {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   .banner:hover {
