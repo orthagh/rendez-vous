@@ -2905,7 +2905,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "rdv-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "jiff",
@@ -2917,7 +2917,7 @@ dependencies = [
 
 [[package]]
 name = "rdv-provider-google"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2938,7 +2938,7 @@ dependencies = [
 
 [[package]]
 name = "rdv-store-sqlite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "rdv-core",
@@ -2998,7 +2998,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rendez-vous"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "keyring-core",
