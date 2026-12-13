@@ -17,6 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
 mod editing;
+mod reminders;
 mod secrets;
 mod sync;
 
@@ -386,6 +387,7 @@ pub fn run() {
                 login_cancel: Mutex::default(),
             });
             sync::spawn_background(app.handle().clone());
+            reminders::spawn(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

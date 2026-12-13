@@ -32,6 +32,8 @@ export interface Backend {
   /** Abonnements aux événements du moteur ; renvoient la désinscription. */
   onSyncStatus(cb: (status: SyncStatus) => void): Promise<() => void>;
   onDataChanged(cb: () => void): Promise<() => void>;
+  /** Clic sur une notification de rappel : début de l'événement (ISO 8601). */
+  onReminderOpen(cb: (start: string) => void): Promise<() => void>;
 }
 
 /** Seuls les liens web sont ouverts : pas de `file:`, `javascript:`… */
@@ -71,6 +73,7 @@ const tauriBackend: Backend = {
   },
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),
   onDataChanged: (cb) => listen("data-changed", () => cb()),
+  onReminderOpen: (cb) => listen<string>("reminder-open", (e) => cb(e.payload)),
 };
 
 /** Minuscules sans accents, comme la recherche côté Rust. */
@@ -149,6 +152,7 @@ function demoBackend(): Backend {
     },
     onSyncStatus: async () => () => {},
     onDataChanged: async () => () => {},
+    onReminderOpen: async () => () => {},
   };
 }
 

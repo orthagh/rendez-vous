@@ -26,6 +26,7 @@ import {
   viewMonths,
   viewTitle,
 } from "./lib/dates";
+import { keepDayIcon } from "./lib/dayIcon";
 import { type EventForm, formFromEvent, formToInput, newForm, nextHalfHour } from "./lib/editor";
 import { descriptionHtml } from "./lib/sanitize";
 import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib/types";
@@ -34,10 +35,14 @@ import {
   demoForecast,
   demoPlaces,
   forecast,
+  inUnit,
   type PlaceSuggestion,
   savedPlace,
+  savedUnit,
   savePlace,
+  saveUnit,
   searchPlaces,
+  type TempUnit,
   type WeatherPlace,
 } from "./lib/weather";
 
@@ -79,7 +84,11 @@ const writable = $derived(calendars.filter((c) => c.access_role === "owner" || c
 let weatherPlace = $state<WeatherPlace | null>(
   backend.demo ? { name: "Paris", latitude: 48.85, longitude: 2.35 } : savedPlace(),
 );
-let weather = $state<Map<DayKey, DayWeather>>(new Map());
+/** Prévisions en °C, telles que reçues. */
+let forecastC = $state<Map<DayKey, DayWeather>>(new Map());
+let tempUnit = $state<TempUnit>(savedUnit());
+/** Prévisions affichées, dans l'unité choisie. */
+const weather = $derived(inUnit(forecastC, tempUnit));
 /** Change chaque heure : relit les prévisions (le cache en garde 3 h). */
 let weatherTick = $state(0);
 
@@ -87,17 +96,17 @@ $effect(() => {
   const place = weatherPlace;
   void weatherTick;
   if (!place) {
-    weather = new Map();
+    forecastC = new Map();
     return;
   }
   if (backend.demo) {
-    weather = demoForecast(new Date());
+    forecastC = demoForecast(new Date());
     return;
   }
   let stale = false;
   forecast(place)
     .then((w) => {
-      if (!stale) weather = w;
+      if (!stale) forecastC = w;
     })
     // Hors ligne : on garde les dernières prévisions affichées, sans erreur.
     .catch(() => {});
@@ -234,6 +243,11 @@ onMount(() => {
       load();
       loadAccounts();
     }),
+    // Clic sur une notification de rappel : afficher le jour de l'événement.
+    backend.onReminderOpen((start) => {
+      query = "";
+      focus = new Date(start);
+    }),
   ];
   // Retour au premier plan : resynchroniser si la dernière date de plus d'une minute.
   const onFocus = () => {
@@ -242,6 +256,7 @@ onMount(() => {
   };
   window.addEventListener("focus", onFocus);
   const weatherTimer = setInterval(() => (weatherTick += 1), 3600 * 1000);
+  const stopDayIcon = keepDayIcon();
   // Fenêtre rétrécie : masquer la barre latérale ; élargie : la rouvrir.
   const media = window.matchMedia(NARROW);
   const onMedia = (e: MediaQueryListEvent) => {
@@ -253,6 +268,7 @@ onMount(() => {
     media.removeEventListener("change", onMedia);
     window.removeEventListener("focus", onFocus);
     clearInterval(weatherTimer);
+    stopDayIcon();
     for (const p of unlisten) p.then((stop) => stop());
   };
 });
@@ -501,6 +517,11 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       onOpenConfigDir={() => backend.openConfigDir()}
       onWeatherPlace={chooseWeatherPlace}
       onSearchPlaces={searchWeatherPlaces}
+      {tempUnit}
+      onTempUnit={(unit) => {
+        tempUnit = unit;
+        saveUnit(unit);
+      }}
       onClose={() => (preferencesOpen = false)}
     />
   {/if}

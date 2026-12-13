@@ -37,4 +37,5 @@ workspace = true
 tauri-plugin-updater = "2.14.1"
 
 [target."cfg(windows)".dependencies]
+tauri-winrt-notification = "0.8.1"
 windows-native-keyring-store = "1.1.0"

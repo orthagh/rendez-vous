@@ -1,7 +1,7 @@
 <script lang="ts">
-import { applyTheme, savedTheme, type Theme } from "../theme";
+import { ACCENTS, type Accent, applyAccent, applyTheme, savedAccent, savedTheme, type Theme } from "../theme";
 import type { Account, GoogleSetup } from "../types";
-import type { PlaceSuggestion, WeatherPlace } from "../weather";
+import type { PlaceSuggestion, TempUnit, WeatherPlace } from "../weather";
 import Icon from "./Icon.svelte";
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   onWeatherPlace: (place: WeatherPlace | null) => void;
   /** Villes et villages dont le nom commence par la saisie. */
   onSearchPlaces: (query: string) => Promise<PlaceSuggestion[]>;
+  tempUnit: TempUnit;
+  onTempUnit: (unit: TempUnit) => void;
   onClose: () => void;
 }
 
@@ -31,6 +33,8 @@ const {
   onOpenConfigDir,
   onWeatherPlace,
   onSearchPlaces,
+  tempUnit,
+  onTempUnit,
   onClose,
 }: Props = $props();
 
@@ -42,6 +46,7 @@ $effect(() => {
 });
 
 let theme = $state<Theme>(savedTheme());
+let accent = $state<Accent>(savedAccent());
 const THEMES: { value: Theme; label: string }[] = [
   { value: "system", label: "Automatique" },
   { value: "light", label: "Clair" },
@@ -132,6 +137,21 @@ function onCityKey(e: KeyboardEvent) {
         </button>
       {/each}
     </div>
+    <div class="accents" role="radiogroup" aria-label="Couleur d'accent">
+      {#each ACCENTS as a (a.value)}
+        <button
+          role="radio"
+          aria-checked={accent === a.value}
+          aria-label={a.label}
+          title={a.label}
+          style:--swatch={a.color}
+          onclick={() => {
+            accent = a.value;
+            applyAccent(a.value);
+          }}
+        ></button>
+      {/each}
+    </div>
   </section>
 
   <section aria-labelledby="prefs-accounts">
@@ -198,6 +218,13 @@ function onCityKey(e: KeyboardEvent) {
           <button onclick={() => onWeatherPlace(null)}>Ne plus afficher</button>
         </li>
       {/if}
+      <li>
+        <span class="text"><span class="primary" id="prefs-unit">Unité</span></span>
+        <div class="units" role="radiogroup" aria-labelledby="prefs-unit">
+          <button role="radio" aria-checked={tempUnit === "c"} aria-label="Celsius" onclick={() => onTempUnit("c")}>°C</button>
+          <button role="radio" aria-checked={tempUnit === "f"} aria-label="Fahrenheit" onclick={() => onTempUnit("f")}>°F</button>
+        </div>
+      </li>
       <li class="city">
         <input
           class="entry"
@@ -300,6 +327,60 @@ function onCityKey(e: KeyboardEvent) {
   .segmented button[aria-checked="true"] {
     box-shadow: 0 0 0 2px var(--accent-bg);
     color: var(--accent);
+  }
+
+  /* °C / °F : petit sélecteur à deux positions. */
+  .units {
+    display: flex;
+    padding: 2px;
+    border-radius: var(--radius-s);
+    background: var(--hover);
+  }
+
+  .units button {
+    min-width: 44px;
+    min-height: 28px;
+    padding: 0 10px;
+    font-weight: var(--weight-medium);
+    color: var(--fg-dim);
+  }
+
+  .units button[aria-checked="true"] {
+    background: var(--view-bg);
+    color: var(--fg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+
+  /* Couleurs d'accent : une pastille par couleur, la choisie cochée. */
+  .accents {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding: 0 4px;
+  }
+
+  .accents button {
+    width: 30px;
+    min-width: 0;
+    height: 30px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--swatch);
+  }
+
+  .accents button:hover {
+    background: var(--swatch);
+    transform: scale(1.08);
+  }
+
+  .accents button[aria-checked="true"] {
+    box-shadow:
+      0 0 0 2px var(--dialog-bg),
+      0 0 0 4px var(--swatch);
+    background: var(--swatch)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 14px no-repeat;
   }
 
   .swatch {

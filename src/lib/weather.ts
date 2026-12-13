@@ -184,3 +184,23 @@ export function demoForecast(today: Date): Map<DayKey, DayWeather> {
     },
   });
 }
+
+export type TempUnit = "c" | "f";
+
+const UNIT_KEY = "rendez-vous.temp-unit";
+
+export function savedUnit(): TempUnit {
+  return localStorage.getItem(UNIT_KEY) === "f" ? "f" : "c";
+}
+
+export function saveUnit(unit: TempUnit): void {
+  if (unit === "f") localStorage.setItem(UNIT_KEY, "f");
+  else localStorage.removeItem(UNIT_KEY);
+}
+
+/** Prévisions (reçues en °C) dans l'unité choisie, arrondies. */
+export function inUnit(days: Map<DayKey, DayWeather>, unit: TempUnit): Map<DayKey, DayWeather> {
+  if (unit === "c") return days;
+  const f = (c: number) => Math.round((c * 9) / 5 + 32);
+  return new Map([...days].map(([key, w]) => [key, { ...w, max: f(w.max), min: f(w.min) }]));
+}

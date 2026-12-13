@@ -212,9 +212,11 @@ test("affiche la météo des jours à venir et laisse choisir la ville dans les 
   await city.press("Enter");
   await expect(prefs.getByText("Saint-Martin", { exact: true })).toBeVisible();
   await expect(prefs.getByText("Gers, Occitanie, France")).toBeVisible();
+  // °F : les températures sont converties à l'affichage.
+  await prefs.getByRole("radio", { name: "Fahrenheit" }).click();
   await prefs.getByRole("button", { name: "Fermer" }).click();
   await expect(prefs).toBeHidden();
-  await expect(badges.first()).toBeVisible();
+  await expect(badges.first()).toHaveAccessibleName(/[4-9]\d° \/ [2-9]\d°/);
 });
 
 test("retire un compte depuis les préférences", async ({ page, viewport }) => {
@@ -237,4 +239,19 @@ test("impose le thème sombre ou clair depuis les préférences", async ({ page 
   await expect(prefs.getByRole("radio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true");
   await prefs.getByRole("radio", { name: "Automatique" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /./);
+});
+
+test("change la couleur d'accent et affiche le jour dans l'icône", async ({ page }) => {
+  // Icône du jour : favicon dans le navigateur, icône de fenêtre dans l'appli.
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /^data:image\/png/);
+
+  await page.keyboard.press("Control+,");
+  const prefs = page.getByRole("dialog", { name: "Préférences" });
+  await prefs.getByRole("radio", { name: "Violet" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "purple");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "purple");
+  await page.keyboard.press("Control+,");
+  await prefs.getByRole("radio", { name: "Bleu" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-accent", /./);
 });
