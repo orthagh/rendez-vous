@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!**/src-tauri/gen", "!**/src-tauri/icons", "!**/pnpm-lock.yaml"]
+    "includes": ["**", "!**/src-tauri/gen", "!**/src-tauri/icons", "!**/pnpm-lock.yaml", "!CHANGELOG.md"]
   },
   "formatter": {
     "enabled": true,
