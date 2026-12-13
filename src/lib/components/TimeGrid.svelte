@@ -185,8 +185,8 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
               style:--cal-color={colorOf.get(p.event.calendar_id) ?? "var(--accent)"}
               style:top={px(p.top)}
               style:height={px(p.height)}
-              style:left="calc({p.column} * 100% / {p.columns})"
-              style:width="calc(100% / {p.columns} - 3px)"
+              style:left="calc({p.column} * 100% / {p.columns} + 1px)"
+              style:width="calc(100% / {p.columns} - 2px)"
               onclick={() => onSelect(p.event)}
             >
               <span class="title">
