@@ -294,19 +294,20 @@ textarea {
   background: color-mix(in srgb, var(--accent-bg) 78%, black);
 }
 
-/* Action principale (« Nouvel événement ») : rectangle arrondi à l'accent. */
+/* Action principale (« Nouvel événement ») : rectangle arrondi plein,
+ * en teinte neutre. */
 button.suggested {
   border-radius: var(--radius-s);
-  background: var(--accent-bg);
-  color: var(--accent-fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  color: var(--fg);
 }
 
 button.suggested:hover {
-  background: color-mix(in srgb, var(--accent-bg) 88%, black);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 button.suggested:active {
-  background: color-mix(in srgb, var(--accent-bg) 78%, black);
+  background: color-mix(in srgb, var(--fg) 20%, transparent);
 }
 
 /* Barres de défilement discrètes, comme les « overlay scrollbars » GNOME :
