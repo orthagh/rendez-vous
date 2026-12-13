@@ -8,18 +8,24 @@ interface Props {
   focus: Date;
   /** Jours affichés par la vue courante (surlignés). */
   visible: Set<DayKey>;
-  /** Jours qui ont au moins un événement. */
-  busy: Set<DayKey>;
+  /** Couleurs des agendas qui ont un événement, par jour. */
+  dots: Map<DayKey, string[]>;
   onPick: (day: Date) => void;
+  /** Mois affiché, pour charger ses événements. */
+  onMonth: (year: number, month: number) => void;
 }
 
-const { focus, visible, busy, onPick }: Props = $props();
+const { focus, visible, dots, onPick, onMonth }: Props = $props();
+/** Au-delà, les points ne tiennent plus sous le numéro. */
+const MAX_DOTS = 4;
 
 let shown = $state({ year: 0, month: 0 });
 $effect.pre(() => {
   // Suivre le jour mis en avant quand il change de mois.
   shown = { year: focus.getFullYear(), month: focus.getMonth() + 1 };
 });
+
+$effect(() => onMonth(shown.year, shown.month));
 
 const days = $derived(monthGrid(shown.year, shown.month));
 const todayKey = dayKey(new Date());
@@ -57,12 +63,16 @@ function shift(delta: number) {
         class:band-end={visible.has(key) && !(next && visible.has(next))}
         class:today={key === todayKey}
         class:focus={key === focusKey}
-        class:busy={busy.has(key)}
         aria-label={date.toLocaleDateString("fr-FR", { dateStyle: "full" })}
         aria-current={key === todayKey ? "date" : undefined}
         onclick={() => onPick(date)}
       >
         <span class="n">{date.getDate()}</span>
+        <span class="dots" aria-hidden="true">
+          {#each (dots.get(key) ?? []).slice(0, MAX_DOTS) as color, j (j)}
+            <span style:background={color}></span>
+          {/each}
+        </span>
       </button>
     {/each}
   </div>
@@ -103,10 +113,12 @@ function shift(delta: number) {
    * l'autre) ; le nombre, au-dessus, porte le rond du jour choisi. */
   .day {
     position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 30px;
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-height: 34px;
+    padding: 1px 0 0;
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     font-variant-numeric: tabular-nums;
@@ -121,8 +133,8 @@ function shift(delta: number) {
   .n {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 999px;
   }
 
@@ -156,16 +168,20 @@ function shift(delta: number) {
     color: var(--accent-fg);
   }
 
-  .day.busy::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 1px;
-    width: 3px;
-    height: 3px;
-    margin-left: -1.5px;
+  /* Un point par agenda qui a un événement ce jour-là. */
+  .dots {
+    display: flex;
+    gap: 2px;
+    height: 4px;
+  }
+
+  .dots span {
+    width: 4px;
+    height: 4px;
     border-radius: 50%;
-    background: currentColor;
-    opacity: 0.6;
+  }
+
+  .day.other .dots {
+    opacity: 0.5;
   }
 </style>

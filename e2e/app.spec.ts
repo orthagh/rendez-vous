@@ -181,3 +181,13 @@ test("replie les agendas d'un compte", async ({ page, viewport }) => {
   await page.getByRole("button", { name: "moi@example.com", exact: true }).click();
   await expect(perso).toBeVisible();
 });
+
+test("le mini-calendrier marque d'un point par agenda tous les jours occupés", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
+  // Vue Jour : seul aujourd'hui est chargé dans la grille, les points couvrent le mois.
+  await page.keyboard.press("j");
+  const mini = page.getByLabel("Mini-calendrier");
+  await expect.poll(() => mini.locator(".day:has(.dots span)").count()).toBeGreaterThan(3);
+  // Un point par agenda : le Week-end chez les parents (Perso) et le reste.
+  await expect.poll(() => mini.locator(".dots:has(span + span)").count()).toBeGreaterThan(0);
+});

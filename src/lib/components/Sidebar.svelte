@@ -12,7 +12,9 @@ interface Props {
   colorOf: Map<string, string>;
   focus: Date;
   visibleDays: Set<DayKey>;
-  busyDays: Set<DayKey>;
+  /** Points du mini-calendrier : couleurs des agendas occupés, par jour. */
+  miniDots: Map<DayKey, string[]>;
+  onMiniMonth: (year: number, month: number) => void;
   setup: GoogleSetup | null;
   loginPending: boolean;
   onToggle: (id: string, visible: boolean) => void;
@@ -32,7 +34,8 @@ const {
   colorOf,
   focus,
   visibleDays,
-  busyDays,
+  miniDots,
+  onMiniMonth,
   setup,
   loginPending,
   onToggle,
@@ -104,7 +107,7 @@ function toggleSection(id: string) {
   </div>
 
   <div class="content">
-  <MiniCalendar {focus} visible={visibleDays} busy={busyDays} {onPick} />
+  <MiniCalendar {focus} visible={visibleDays} dots={miniDots} {onPick} onMonth={onMiniMonth} />
 
   <section>
     <h2>

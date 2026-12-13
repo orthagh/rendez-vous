@@ -16,6 +16,7 @@ import {
   type DayKey,
   dayKey,
   eventDays,
+  monthGrid,
   parseDayKey,
   shiftFocus,
   VIEW_KINDS,
@@ -61,7 +62,30 @@ const visibleIds = $derived(new Set(calendars.filter((c) => c.visible).map((c) =
 const visibleEvents = $derived(events.filter((e) => visibleIds.has(e.calendar_id)));
 const colorOf = $derived(new Map(calendars.map((c) => [c.id, c.color])));
 const writable = $derived(calendars.filter((c) => c.access_role === "owner" || c.access_role === "writer"));
-const busyDays = $derived(new Set<DayKey>(visibleEvents.flatMap((e) => eventDays(e))));
+/** Mois affiché par le mini-calendrier et ses événements (pour les points). */
+let miniMonth = $state<{ year: number; month: number } | null>(null);
+let miniEvents = $state<CalEvent[]>([]);
+const miniDays = $derived(miniMonth ? monthGrid(miniMonth.year, miniMonth.month) : []);
+const miniDots = $derived.by(() => {
+  const order = new Map(calendars.map((c, i) => [c.id, i]));
+  const byDay = new Map<DayKey, Set<string>>();
+  for (const e of miniEvents) {
+    if (!visibleIds.has(e.calendar_id) || e.kind === "working_location" || e.status === "cancelled") continue;
+    for (const key of eventDays(e)) {
+      const set = byDay.get(key) ?? new Set<string>();
+      set.add(e.calendar_id);
+      byDay.set(key, set);
+    }
+  }
+  return new Map(
+    [...byDay].map(([key, ids]) => [
+      key,
+      [...ids]
+        .toSorted((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+        .map((id) => colorOf.get(id) ?? "var(--accent)"),
+    ]),
+  );
+});
 
 async function loadAccounts() {
   [accounts, setup] = await Promise.all([backend.accounts(), backend.googleSetup()]);
@@ -94,6 +118,24 @@ async function load() {
 $effect(() => {
   void days;
   load();
+});
+
+// Événements du mois du mini-calendrier, relus avec le reste (`revision`).
+$effect(() => {
+  const first = miniDays[0];
+  const last = miniDays[miniDays.length - 1];
+  void revision;
+  if (!first || !last) return;
+  let stale = false;
+  backend
+    .eventsBetween(parseDayKey(first), addDays(parseDayKey(last), 1))
+    .then((list) => {
+      if (!stale) miniEvents = list;
+    })
+    .catch((e) => (error = String(e)));
+  return () => {
+    stale = true;
+  };
 });
 
 $effect(() => {
@@ -311,7 +353,10 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {colorOf}
       {focus}
       visibleDays={new Set(days)}
-      {busyDays}
+      {miniDots}
+      onMiniMonth={(year, month) => {
+        if (miniMonth?.year !== year || miniMonth.month !== month) miniMonth = { year, month };
+      }}
       {setup}
       {loginPending}
       onToggle={toggleCalendar}
