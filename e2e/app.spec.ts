@@ -192,19 +192,31 @@ test("le mini-calendrier marque d'un point par agenda tous les jours occupés", 
   await expect.poll(() => mini.locator(".dots:has(span + span)").count()).toBeGreaterThan(0);
 });
 
-test("affiche la météo des jours à venir et laisse choisir la ville", async ({ page, viewport }) => {
-  test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
+test("affiche la météo des jours à venir et laisse choisir la ville dans les préférences", async ({ page }) => {
   await page.keyboard.press("s");
   const badges = page.getByRole("grid", { name: "Vue de la semaine" }).getByRole("img", { name: /\d+° \/ -?\d+°/ });
   await expect(badges.first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Ne plus afficher la météo" }).click();
+  await page.keyboard.press("Control+,");
+  const prefs = page.getByRole("dialog", { name: "Préférences" });
+  await expect(prefs.getByRole("button", { name: "Ajouter un compte Google" })).toBeVisible();
+  await prefs.getByRole("button", { name: "Ne plus afficher" }).click();
   await expect(badges).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Afficher la météo…" }).click();
-  const city = page.getByLabel("Ville pour la météo");
+  const city = prefs.getByLabel("Ville pour la météo");
   await city.fill("Lyon");
   await city.press("Enter");
-  await expect(page.getByRole("button", { name: "Lyon" })).toBeVisible();
+  await expect(prefs.getByText("Lyon", { exact: true })).toBeVisible();
+  await prefs.getByRole("button", { name: "Fermer" }).click();
+  await expect(prefs).toBeHidden();
   await expect(badges.first()).toBeVisible();
+});
+
+test("retire un compte depuis les préférences", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
+  await page.getByRole("button", { name: "Préférences" }).click();
+  const prefs = page.getByRole("dialog", { name: "Préférences" });
+  await prefs.getByRole("button", { name: "Retirer le compte pro@example.com" }).click();
+  await prefs.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(prefs.getByText("pro@example.com")).toHaveCount(0);
 });

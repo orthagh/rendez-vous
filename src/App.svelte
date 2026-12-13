@@ -7,6 +7,7 @@ import HeaderBar from "./lib/components/HeaderBar.svelte";
 import Icon from "./lib/components/Icon.svelte";
 import MonthView from "./lib/components/MonthView.svelte";
 import MultiMonthView from "./lib/components/MultiMonthView.svelte";
+import Preferences from "./lib/components/Preferences.svelte";
 import SearchResults from "./lib/components/SearchResults.svelte";
 import Sidebar from "./lib/components/Sidebar.svelte";
 import TimeGrid from "./lib/components/TimeGrid.svelte";
@@ -54,6 +55,7 @@ const LAST_CALENDAR_KEY = "rendez-vous.last-calendar";
 let sync = $state<SyncStatus | null>(null);
 let setup = $state<GoogleSetup | null>(null);
 let loginPending = $state(false);
+let preferencesOpen = $state(false);
 let loaded = $state(false);
 /** En dessous, la barre latérale passe en surimpression et se masque seule. */
 const NARROW = "(max-width: 800px)";
@@ -385,6 +387,11 @@ function focusSearch(e: KeyboardEvent) {
 
 function onKeydown(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !editing) return focusSearch(e);
+  if ((e.ctrlKey || e.metaKey) && e.key === "," && !editing) {
+    e.preventDefault();
+    preferencesOpen = true;
+    return;
+  }
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
   if (selected || editing || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   const key = e.key.toLowerCase();
@@ -420,19 +427,15 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       onMiniMonth={(year, month) => {
         if (miniMonth?.year !== year || miniMonth.month !== month) miniMonth = { year, month };
       }}
-      {setup}
       {loginPending}
       onToggle={toggleCalendar}
       onSelect={select}
       onPick={pick}
       onAddAccount={addAccount}
-      onCancelLogin={() => backend.cancelLogin()}
-      onRemoveAccount={removeAccount}
       onToggleSidebar={() => (sidebarOpen = false)}
+      onPreferences={() => (preferencesOpen = true)}
       onNew={() => newEvent()}
       {weather}
-      {weatherPlace}
-      onWeatherPlace={chooseWeatherPlace}
     />
     {#if narrow}
       <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
@@ -495,6 +498,20 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {/if}
     </main>
   </div>
+  {#if preferencesOpen}
+    <Preferences
+      {accounts}
+      {setup}
+      {loginPending}
+      {weatherPlace}
+      onAddAccount={addAccount}
+      onCancelLogin={() => backend.cancelLogin()}
+      onRemoveAccount={removeAccount}
+      onOpenConfigDir={() => backend.openConfigDir()}
+      onWeatherPlace={chooseWeatherPlace}
+      onClose={() => (preferencesOpen = false)}
+    />
+  {/if}
   {#if selected}
     <EventDetails
       event={selected}

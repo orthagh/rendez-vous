@@ -1,7 +1,7 @@
 <script lang="ts">
 import { addDays, type DayKey, dayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
-import type { Account, CalEvent, Calendar, GoogleSetup } from "../types";
-import type { DayWeather, WeatherPlace } from "../weather";
+import type { Account, CalEvent, Calendar } from "../types";
+import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
 import MiniCalendar from "./MiniCalendar.svelte";
 import WeatherBadge from "./WeatherBadge.svelte";
@@ -17,20 +17,16 @@ interface Props {
   /** Points du mini-calendrier : couleurs des agendas occupés, par jour. */
   miniDots: Map<DayKey, string[]>;
   onMiniMonth: (year: number, month: number) => void;
-  setup: GoogleSetup | null;
   loginPending: boolean;
   onToggle: (id: string, visible: boolean) => void;
   onSelect: (e: CalEvent) => void;
   /** Prévisions météo des jours à venir. */
   weather: Map<DayKey, DayWeather>;
-  weatherPlace: WeatherPlace | null;
-  /** Choisit la ville de la météo (`null` : plus de météo) ; renvoie l'erreur éventuelle. */
-  onWeatherPlace: (name: string | null) => Promise<string | null>;
   onPick: (day: Date) => void;
+  /** Reconnexion d'un compte dont l'accès a expiré. */
   onAddAccount: () => void;
-  onCancelLogin: () => void;
-  onRemoveAccount: (id: string) => void;
   onToggleSidebar: () => void;
+  onPreferences: () => void;
   onNew: () => void;
 }
 
@@ -43,19 +39,15 @@ const {
   visibleDays,
   miniDots,
   onMiniMonth,
-  setup,
   loginPending,
   onToggle,
   onSelect,
   onPick,
   onAddAccount,
-  onCancelLogin,
-  onRemoveAccount,
   onToggleSidebar,
+  onPreferences,
   onNew,
   weather,
-  weatherPlace,
-  onWeatherPlace,
 }: Props = $props();
 
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -94,24 +86,6 @@ const groups = $derived(
   })),
 );
 
-/** Saisie de la ville de la météo (`null` : pas en cours). */
-let placeInput = $state<string | null>(null);
-let placeError = $state<string | null>(null);
-let placeBusy = $state(false);
-
-async function submitPlace(e: SubmitEvent) {
-  e.preventDefault();
-  const name = placeInput?.trim();
-  if (!name) return;
-  placeBusy = true;
-  placeError = await onWeatherPlace(name);
-  placeBusy = false;
-  if (!placeError) placeInput = null;
-}
-
-/** Compte dont on attend la confirmation de retrait. */
-let confirmRemove = $state<string | null>(null);
-
 /** Sections repliées (« À venir » ou identifiant de compte), mémorisées. */
 const COLLAPSED_KEY = "rendez-vous.collapsed";
 let collapsed = $state<Set<string>>(new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]") as string[]));
@@ -128,6 +102,7 @@ function toggleSection(id: string) {
   <div class="top" data-tauri-drag-region>
     <button aria-label="Masquer la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
     <span class="app" data-tauri-drag-region>Rendez-vous</span>
+    <button aria-label="Préférences" title="Préférences (Ctrl+,)" class="icon-only" onclick={onPreferences}><Icon name="preferences" /></button>
     <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
   </div>
 
@@ -180,12 +155,6 @@ function toggleSection(id: string) {
             <span class="caret"><Icon name="chevron-down" size={12} /></span><span class="label">{account.label}</span>
           </button>
         </h2>
-        {#if confirmRemove === account.id}
-          <button class="danger" onclick={() => onRemoveAccount(account.id)}>Retirer ?</button>
-          <button onclick={() => (confirmRemove = null)}>Non</button>
-        {:else}
-          <button class="icon" aria-label="Retirer le compte {account.email}" title="Retirer le compte" onclick={() => (confirmRemove = account.id)}><Icon name="close" size={14} /></button>
-        {/if}
       </div>
       {#if account.needs_reauth}
         <p class="warn">
@@ -206,48 +175,6 @@ function toggleSection(id: string) {
     </section>
   {/each}
 
-  <h2 class="heading">Météo</h2>
-  <div class="weather">
-    {#if placeInput !== null}
-      <form onsubmit={submitPlace}>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          bind:value={placeInput}
-          placeholder="Ville, ex. Lyon"
-          aria-label="Ville pour la météo"
-          autofocus
-          disabled={placeBusy}
-          onkeydown={(e) => {
-            if (e.key === "Escape") placeInput = null;
-          }}
-        />
-      </form>
-      <p class="hint">{placeError ?? "Seule la position de cette ville est envoyée à Open-Meteo."}</p>
-    {:else if weatherPlace}
-      <button class="place-btn" title="Changer de ville" onclick={() => (placeInput = "")}>
-        <Icon name="pin" /><span class="name">{weatherPlace.name}</span>
-      </button>
-      <button class="icon" aria-label="Ne plus afficher la météo" title="Ne plus afficher la météo" onclick={() => onWeatherPlace(null)}>
-        <Icon name="close" size={14} />
-      </button>
-    {:else}
-      <button class="place-btn" onclick={() => (placeInput = "")}><Icon name="wx-partly" />Afficher la météo…</button>
-    {/if}
-  </div>
-
-  <section class="add">
-    {#if setup && !setup.configured}
-      <p class="hint">
-        Pour connecter Google, dépose le fichier client OAuth sous
-        <code>{setup.client_file}</code> (voir docs/GOOGLE.md).
-      </p>
-    {:else if loginPending}
-      <p class="hint">Termine la connexion dans ton navigateur…</p>
-      <button onclick={onCancelLogin}>Annuler</button>
-    {:else}
-      <button onclick={onAddAccount}><Icon name="add" />Ajouter un compte Google</button>
-    {/if}
-  </section>
   </div>
 </aside>
 
@@ -358,29 +285,6 @@ function toggleSection(id: string) {
     margin-top: 8px;
   }
 
-  .account > button {
-    min-height: 24px;
-    padding: 2px 8px;
-    font-size: var(--text-xs);
-    margin-top: 8px;
-  }
-
-  .icon {
-    color: var(--fg-faint);
-    opacity: 0;
-    transition: opacity 120ms var(--ease);
-  }
-
-  .account:hover .icon,
-  .icon:focus-visible {
-    opacity: 1;
-  }
-
-  .danger {
-    color: var(--error);
-    font-weight: var(--weight-semibold);
-  }
-
   ul {
     list-style: none;
     margin: 0;
@@ -388,7 +292,6 @@ function toggleSection(id: string) {
   }
 
   .empty,
-  .hint,
   .warn {
     margin: 4px 8px;
     color: var(--fg-dim);
@@ -402,22 +305,6 @@ function toggleSection(id: string) {
     padding: 0;
     color: var(--accent);
     text-decoration: underline;
-  }
-
-  code {
-    font-size: var(--text-2xs);
-    overflow-wrap: anywhere;
-  }
-
-  .add {
-    margin-top: 14px;
-  }
-
-  .add button {
-    width: 100%;
-    justify-content: flex-start;
-    text-align: left;
-    color: var(--fg-dim);
   }
 
   /* « À venir » : un libellé par jour (et sa météo), puis heure · barre · titre. */
@@ -434,35 +321,6 @@ function toggleSection(id: string) {
 
   .day .label::first-letter {
     text-transform: uppercase;
-  }
-
-  .weather {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 2px;
-  }
-
-  .weather:hover .icon,
-  .weather .icon:focus-visible {
-    opacity: 1;
-  }
-
-  .weather form {
-    flex: 1;
-    padding: 0 4px;
-  }
-
-  .weather input {
-    width: 100%;
-  }
-
-  .place-btn {
-    flex: 1;
-    min-width: 0;
-    justify-content: flex-start;
-    gap: 8px;
-    color: var(--fg-dim);
   }
 
   .agenda button {

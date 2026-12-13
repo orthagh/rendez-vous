@@ -21,6 +21,8 @@ const paths = {
   home: '<path d="M2.5 7.25 8 2.75l5.5 4.5V13.25h-11Z"/><path d="M6.5 13.25v-3.5h3v3.5"/>',
   building:
     '<rect x="3" y="2.25" width="10" height="11.5" rx="1"/><path d="M6 5h1M9 5h1M6 7.75h1M9 7.75h1M7 13.75v-2.5h2v2.5"/>',
+  preferences:
+    '<path d="M2.25 4.75h5.5M11.75 4.75h2M2.25 11.25h2M8.25 11.25h5.5"/><circle cx="9.75" cy="4.75" r="1.75"/><circle cx="6.25" cy="11.25" r="1.75"/>',
   account: '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14a5.25 5.25 0 0 1 10.5 0"/>',
   // Météo.
   "wx-sun":
