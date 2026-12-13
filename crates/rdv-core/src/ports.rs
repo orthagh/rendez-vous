@@ -96,6 +96,8 @@ pub struct StoreError(pub String);
 pub trait EventStore: Send + Sync {
     fn save_account(&self, account: &Account) -> Result<(), StoreError>;
     fn accounts(&self) -> Result<Vec<Account>, StoreError>;
+    /// Oublie un compte, ses agendas, leurs événements et curseurs.
+    fn remove_account(&self, account: &AccountId) -> Result<(), StoreError>;
 
     /// Remplace les agendas d'un compte, en conservant la visibilité choisie
     /// par l'utilisateur pour les agendas déjà connus.

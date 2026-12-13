@@ -131,6 +131,32 @@ impl EventStore for SqliteStore {
         rows.map(|json| decode(&json.map_err(err)?)).collect()
     }
 
+    fn remove_account(&self, account: &AccountId) -> Result<(), StoreError> {
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(err)?;
+        for table in ["events", "sync_cursors"] {
+            tx.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE calendar_id IN
+                        (SELECT id FROM calendars WHERE account_id = ?1)"
+                ),
+                params![account.as_str()],
+            )
+            .map_err(err)?;
+        }
+        tx.execute(
+            "DELETE FROM calendars WHERE account_id = ?1",
+            params![account.as_str()],
+        )
+        .map_err(err)?;
+        tx.execute(
+            "DELETE FROM accounts WHERE id = ?1",
+            params![account.as_str()],
+        )
+        .map_err(err)?;
+        tx.commit().map_err(err)
+    }
+
     fn replace_calendars(
         &self,
         account: &AccountId,
@@ -552,5 +578,42 @@ mod tests {
             .map(|e| e.id.to_string())
             .collect();
         assert_eq!(ids, ["nouveau"]);
+    }
+
+    #[test]
+    fn remove_account_forgets_its_calendars_and_events() {
+        let store = SqliteStore::open_in_memory().unwrap();
+        let acc = AccountId::new("moi@example.com");
+        store
+            .save_account(&Account {
+                id: acc.clone(),
+                provider: ProviderKind::Google,
+                email: "moi@example.com".into(),
+                label: "Perso".into(),
+            })
+            .unwrap();
+        store
+            .replace_calendars(&acc, &[calendar("perso", "moi@example.com")])
+            .unwrap();
+        let e = EventChange::Upsert(event(
+            "rdv",
+            at("2026-12-14T09:00:00Z"),
+            at("2026-12-14T10:00:00Z"),
+        ));
+        store
+            .apply_changes(&CalendarId::new("perso"), &batch(vec![e], "t1", true))
+            .unwrap();
+
+        store.remove_account(&acc).unwrap();
+
+        assert_eq!(store.accounts().unwrap(), []);
+        assert_eq!(store.calendars().unwrap(), []);
+        assert_eq!(store.sync_cursor(&CalendarId::new("perso")).unwrap(), None);
+        assert_eq!(
+            store
+                .events_between(ts("2026-12-14T00:00:00Z"), ts("2026-12-15T00:00:00Z"))
+                .unwrap(),
+            []
+        );
     }
 }

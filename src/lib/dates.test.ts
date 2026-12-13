@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { eventDays, eventsByDay, monthGrid } from "./dates";
+import {
+  AGENDA_DAYS,
+  dayKey,
+  eventDays,
+  eventsByDay,
+  layoutDay,
+  monthGrid,
+  shiftFocus,
+  viewDays,
+  viewTitle,
+} from "./dates";
 import type { CalEvent } from "./types";
 
 function ev(id: string, start: CalEvent["start"], end: CalEvent["end"]): CalEvent {
@@ -77,5 +87,54 @@ describe("eventsByDay", () => {
     const e = ev("x", { kind: "all_day", date: "2026-12-14" }, { kind: "all_day", date: "2026-12-15" });
     e.status = "cancelled";
     expect(eventsByDay([e], ["2026-12-14"]).get("2026-12-14")).toEqual([]);
+  });
+});
+
+describe("vues", () => {
+  it("la semaine commence le lundi", () => {
+    // 13 décembre 2026 = dimanche
+    const days = viewDays("week", new Date(2026, 11, 13));
+    expect(days[0]).toBe("2026-12-07");
+    expect(days[6]).toBe("2026-12-13");
+  });
+
+  it("le mois suivant garde un jour valide", () => {
+    const next = shiftFocus("month", new Date(2027, 0, 31), 1);
+    expect(dayKey(next)).toBe("2027-02-28");
+    expect(dayKey(shiftFocus("week", new Date(2026, 11, 13), -1))).toBe("2026-12-06");
+    expect(viewDays("agenda", new Date(2026, 11, 13))).toHaveLength(AGENDA_DAYS);
+  });
+
+  it("titre de semaine à cheval sur deux mois", () => {
+    expect(viewTitle("week", new Date(2026, 11, 31))).toBe("28 déc. – 3 janv. 2027");
+  });
+});
+
+describe("layoutDay", () => {
+  const at = (h: number, m = 0) => ({ kind: "at" as const, instant: local(2026, 12, 14, h, m) });
+
+  it("partage la largeur entre événements qui se chevauchent", () => {
+    const placed = layoutDay(
+      [ev("a", at(9), at(10)), ev("b", at(9, 30), at(11)), ev("c", at(10), at(10, 30)), ev("d", at(14), at(15))],
+      "2026-12-14",
+    );
+    const byId = Object.fromEntries(placed.map((p) => [p.event.id, p]));
+    expect(byId.a).toMatchObject({ top: 540, height: 60, column: 0, columns: 2 });
+    expect(byId.b).toMatchObject({ column: 1, columns: 2 });
+    expect(byId.c).toMatchObject({ column: 0, columns: 2 });
+    expect(byId.d).toMatchObject({ column: 0, columns: 1 });
+  });
+
+  it("ignore journées entières et événements sur plusieurs jours", () => {
+    const placed = layoutDay(
+      [
+        ev("jour", { kind: "all_day", date: "2026-12-14" }, { kind: "all_day", date: "2026-12-15" }),
+        ev("nuit", at(22), { kind: "at", instant: local(2026, 12, 15, 2) }),
+        ev("court", at(8), at(8, 5)),
+      ],
+      "2026-12-14",
+    );
+    expect(placed.map((p) => p.event.id)).toEqual(["court"]);
+    expect(placed[0]?.height).toBe(20);
   });
 });

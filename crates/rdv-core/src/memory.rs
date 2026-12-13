@@ -44,6 +44,23 @@ impl EventStore for InMemoryStore {
         Ok(self.lock()?.accounts.clone())
     }
 
+    fn remove_account(&self, account: &AccountId) -> Result<(), StoreError> {
+        let mut s = self.lock()?;
+        let gone: Vec<CalendarId> = s
+            .calendars
+            .iter()
+            .filter(|c| &c.account_id == account)
+            .map(|c| c.id.clone())
+            .collect();
+        for id in &gone {
+            s.events.remove(id);
+            s.cursors.remove(id);
+        }
+        s.calendars.retain(|c| &c.account_id != account);
+        s.accounts.retain(|a| &a.id != account);
+        Ok(())
+    }
+
     fn replace_calendars(
         &self,
         account: &AccountId,

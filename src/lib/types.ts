@@ -34,3 +34,23 @@ export interface CalEvent {
   conference: Conference | null;
   html_link: string | null;
 }
+
+export interface Account {
+  id: string;
+  provider: "google";
+  email: string;
+  label: string;
+  needs_reauth: boolean;
+}
+
+export interface SyncStatus {
+  running: boolean;
+  last_success: string | null;
+  errors: string[];
+  needs_reauth: string[];
+}
+
+export interface GoogleSetup {
+  configured: boolean;
+  client_file: string;
+}

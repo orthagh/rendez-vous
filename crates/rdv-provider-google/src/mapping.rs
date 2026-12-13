@@ -206,6 +206,23 @@ pub fn new_event(draft: &EventDraft, request_id: &str) -> api::NewEvent {
     }
 }
 
+/// Corps d'une modification (`PATCH`) : champs éditables de l'événement.
+pub fn event_patch(event: &Event) -> api::NewEvent {
+    new_event(
+        &EventDraft {
+            calendar_id: event.calendar_id.clone(),
+            title: event.title.clone(),
+            description: event.description.clone(),
+            location: event.location.clone(),
+            start: event.start.clone(),
+            end: event.end.clone(),
+            add_video_conference: false,
+            reminders: event.reminders.clone(),
+        },
+        "",
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

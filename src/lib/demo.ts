@@ -2,7 +2,18 @@
 // hors de Tauri.
 
 import { addDays, dayKey } from "./dates";
-import type { CalEvent, Calendar } from "./types";
+import type { Account, CalEvent, Calendar } from "./types";
+
+export function demoAccounts(): Account[] {
+  const account = (email: string, label: string): Account => ({
+    id: email,
+    provider: "google",
+    email,
+    label,
+    needs_reauth: false,
+  });
+  return [account("pro@example.com", "pro@example.com"), account("moi@example.com", "moi@example.com")];
+}
 
 export function demoCalendars(): Calendar[] {
   const cal = (id: string, name: string, color: string, account: string): Calendar => ({
@@ -65,6 +76,16 @@ export function demoEvents(today: Date): CalEvent[] {
       start: at(-2, 14),
       end: at(-2, 15),
       conference: { kind: "google_meet", join_url: "https://meet.google.com/xyz-abcd-efg" },
+    },
+    {
+      ...base,
+      id: "6",
+      calendar_id: "pro",
+      title: "Atelier planification",
+      start: at(1, 9, 30),
+      end: at(1, 11),
+      description:
+        'Ordre du jour :<br><ul><li>bilan du sprint</li><li>priorités</li></ul><a href="https://example.com/doc">Document de travail</a><img src="https://example.com/pixel.png" onerror="alert(1)">',
     },
   ];
 }

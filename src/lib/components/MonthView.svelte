@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type DayKey, dayKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
+import { type DayKey, dayKey, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
 import type { CalEvent } from "../types";
 
 interface Props {
@@ -8,9 +8,10 @@ interface Props {
   events: CalEvent[];
   colorOf: Map<string, string>;
   onSelect: (e: CalEvent) => void;
+  onOpenDay: (key: DayKey) => void;
 }
 
-const { days, month, events, colorOf, onSelect }: Props = $props();
+const { days, month, events, colorOf, onSelect, onOpenDay }: Props = $props();
 
 const todayKey = dayKey(new Date());
 const byDay = $derived(eventsByDay(events, days));
@@ -37,9 +38,9 @@ const MAX_VISIBLE = 3;
         class:today={key === todayKey}
         data-day={key}
       >
-        <span class="day-number">{date.getDate()}</span>
+        <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
         <ul>
-          {#each list.slice(0, MAX_VISIBLE) as event (event.id)}
+          {#each list.slice(0, MAX_VISIBLE) as event (eventKey(event))}
             <li>
               <button
                 class="event"
@@ -55,7 +56,7 @@ const MAX_VISIBLE = 3;
           {/each}
         </ul>
         {#if list.length > MAX_VISIBLE}
-          <span class="more">+{list.length - MAX_VISIBLE} autres</span>
+          <button class="more" onclick={() => onOpenDay(key)}>+{list.length - MAX_VISIBLE} autres</button>
         {/if}
       </div>
     {/each}
@@ -178,7 +179,7 @@ const MAX_VISIBLE = 3;
   .more {
     font-size: 11px;
     color: var(--fg-dim);
-    padding-left: 6px;
+    padding: 0 6px;
   }
 
   /* Étroit : on ne garde que des pastilles, comme GNOME Calendar en mobile. */

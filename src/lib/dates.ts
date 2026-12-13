@@ -78,3 +78,140 @@ const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-d
 export function formatStart(e: CalEvent): string {
   return e.start.kind === "all_day" ? "" : timeFmt.format(new Date(e.start.instant));
 }
+
+/** Clé unique d'un événement : un même identifiant peut exister dans deux agendas. */
+export function eventKey(e: CalEvent): string {
+  return `${e.calendar_id}/${e.id}`;
+}
+
+export type ViewKind = "day" | "week" | "month" | "agenda";
+
+/** Nombre de jours de la vue Agenda. */
+export const AGENDA_DAYS = 30;
+
+export function startOfWeek(d: Date, weekStartsOn = 1): Date {
+  return addDays(d, -((d.getDay() - weekStartsOn + 7) % 7));
+}
+
+/** Jours affichés par une vue autour du jour `focus`. */
+export function viewDays(view: ViewKind, focus: Date): DayKey[] {
+  const span = (start: Date, n: number) => Array.from({ length: n }, (_, i) => dayKey(addDays(start, i)));
+  switch (view) {
+    case "day":
+      return [dayKey(focus)];
+    case "week":
+      return span(startOfWeek(focus), 7);
+    case "month":
+      return monthGrid(focus.getFullYear(), focus.getMonth() + 1);
+    case "agenda":
+      return span(focus, AGENDA_DAYS);
+  }
+}
+
+/** Jour mis en avant après avoir avancé (`delta` > 0) ou reculé d'une page. */
+export function shiftFocus(view: ViewKind, focus: Date, delta: number): Date {
+  switch (view) {
+    case "day":
+      return addDays(focus, delta);
+    case "week":
+      return addDays(focus, 7 * delta);
+    case "agenda":
+      return addDays(focus, AGENDA_DAYS * delta);
+    case "month": {
+      // Rester dans le mois visé même si le jour n'y existe pas (31 → 30).
+      const target = new Date(focus.getFullYear(), focus.getMonth() + delta, 1);
+      const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+      target.setDate(Math.min(focus.getDate(), last));
+      return target;
+    }
+  }
+}
+
+const MINUTES_PER_DAY = 24 * 60;
+
+export function startDate(e: CalEvent): Date {
+  return startInstant(e.start);
+}
+
+export function endDate(e: CalEvent): Date {
+  return startInstant(e.end);
+}
+
+/** Événement à placer dans la grille horaire (sinon : bandeau du haut). */
+export function isTimed(e: CalEvent): boolean {
+  return !isAllDay(e) && eventDays(e).length === 1;
+}
+
+export interface PlacedEvent {
+  event: CalEvent;
+  /** Minutes depuis minuit, bornées à la journée. */
+  top: number;
+  height: number;
+  column: number;
+  columns: number;
+}
+
+/**
+ * Dispose les événements horaires d'une journée en colonnes : les
+ * événements qui se chevauchent se partagent la largeur, comme dans
+ * GNOME Calendar.
+ */
+export function layoutDay(events: CalEvent[], key: DayKey, minHeight = 20): PlacedEvent[] {
+  const dayStart = parseDayKey(key).getTime();
+  const items = events
+    .filter((e) => e.status !== "cancelled" && isTimed(e) && eventDays(e)[0] === key)
+    .map((event) => {
+      const top = Math.max(0, (startDate(event).getTime() - dayStart) / 60000);
+      const end = Math.min(MINUTES_PER_DAY, (endDate(event).getTime() - dayStart) / 60000);
+      return { event, top, height: Math.max(minHeight, end - top), column: 0, columns: 1 };
+    })
+    .sort((a, b) => a.top - b.top || b.height - a.height);
+
+  let cluster: PlacedEvent[] = [];
+  let clusterEnd = -1;
+  const columnEnds: number[] = [];
+  const closeCluster = () => {
+    for (const p of cluster) p.columns = columnEnds.length;
+    cluster = [];
+    columnEnds.length = 0;
+  };
+  for (const item of items) {
+    if (item.top >= clusterEnd) closeCluster();
+    let column = columnEnds.findIndex((end) => end <= item.top);
+    if (column === -1) column = columnEnds.push(0) - 1;
+    columnEnds[column] = item.top + item.height;
+    item.column = column;
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.top + item.height);
+  }
+  closeCluster();
+  return items;
+}
+
+const rangeTime = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** « 10:00 – 10:30 », ou « Journée entière ». */
+export function formatRange(e: CalEvent): string {
+  if (isAllDay(e)) return "Journée entière";
+  return `${rangeTime.format(startDate(e))} – ${rangeTime.format(endDate(e))}`;
+}
+
+/** Titre de la barre d'en-tête pour une vue. */
+export function viewTitle(view: ViewKind, focus: Date): string {
+  const fmt = (opts: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("fr-FR", opts).format(d);
+  switch (view) {
+    case "month":
+      return fmt({ month: "long", year: "numeric" }, focus);
+    case "day":
+      return fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }, focus);
+    case "week": {
+      const start = startOfWeek(focus);
+      const end = addDays(start, 6);
+      const sameMonth = start.getMonth() === end.getMonth();
+      const left = fmt(sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" }, start);
+      return `${left} – ${fmt({ day: "numeric", month: "short", year: "numeric" }, end)}`;
+    }
+    case "agenda":
+      return `À partir du ${fmt({ day: "numeric", month: "long" }, focus)}`;
+  }
+}

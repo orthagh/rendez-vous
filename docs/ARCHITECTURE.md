@@ -48,15 +48,28 @@ Ajouter un fournisseur = un crate `rdv-provider-xxx` qui implémente
 - **Conflits d'écriture** : `etag` envoyé en `If-Match` ; en cas de 412,
   l'utilisateur choisit.
 - **OAuth Google** : client « application de bureau », redirection loopback
-  - PKCE. L'appli doit être publiée « In production » (même non vérifiée),
-    sinon le jeton de rafraîchissement expire au bout de 7 jours.
+  (`127.0.0.1`, port éphémère) et PKCE S256. L'appli doit être publiée « In
+  production » (même non vérifiée), sinon le jeton de rafraîchissement
+  expire au bout de 7 jours. Mise en place : [GOOGLE.md](GOOGLE.md).
+- **Jetons** : jeton de rafraîchissement dans le Gestionnaire
+  d'identification Windows, jeton d'accès en mémoire seulement. Un 401
+  déclenche un renouvellement puis un seul nouvel essai.
+- **Synchronisation** : au démarrage, toutes les 5 minutes, au retour de
+  la fenêtre au premier plan et après l'ajout d'un compte. Historique de
+  400 jours à la première synchronisation, puis `syncToken`. Les
+  répétitions sont dépliées par Google (`singleEvents=true`).
+- **TLS** : rustls avec le fournisseur aws-lc-rs (échange de clés hybride
+  post-quantique) et vérification par le magasin de certificats Windows.
+- **Descriptions** : HTML assaini par DOMPurify (liens, gras, listes ; ni
+  script, ni style, ni image). Les liens s'ouvrent dans le navigateur, en
+  `http(s)` uniquement.
 
 ## Feuille de route
 
 | Jalon                       | Contenu                                                                                                                                                                   | État |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | **M0 Socle**                | workspace, cœur et ports, cache SQLite, mapping Google, interface Mois (démo), CI, scans sécurité, release                                                                | ✅   |
-| **M1 Lecture**              | OAuth multi-comptes, client Google, sync incrémentale, vues Semaine / Jour / Agenda, mini-calendrier, couleurs et bascule d'agendas, assainissement HTML                  |      |
+| **M1 Lecture**              | OAuth multi-comptes, client Google, sync incrémentale, vues Semaine / Jour / Agenda, mini-calendrier, couleurs et bascule d'agendas, assainissement HTML                  | ✅   |
 | **M2 Ne plus rien oublier** | zone de notification, lancement au démarrage, notifications Windows avec « Rejoindre », prochaine réunion dans le menu de l'icône, mise à jour automatique                |      |
 | **M3 Écriture**             | création rapide (popover), éditeur complet, glisser-déposer, ajout d'une visio Meet, répétitions (cette occurrence / les suivantes / toutes), file d'écritures hors ligne |      |
 | **M4 Confort**              | recherche, raccourcis clavier, saisie en langage naturel (français), import / export .ics, double fuseau                                                                  |      |

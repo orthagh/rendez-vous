@@ -6,8 +6,12 @@ réunis dans une seule fenêtre, des rappels qu'on ne rate pas et un bouton
 
 Inspiré de [GNOME Calendar](https://apps.gnome.org/Calendar/).
 
-> **État : M0 (socle).** L'interface tourne avec des données de démo ; la
-> connexion Google arrive au jalon M1. Voir la [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
+> **État : M1 (lecture).** Comptes Google connectés et synchronisés, vues
+> Jour, Semaine, Mois et Agenda. Création d'événements et rappels : jalons
+> suivants, voir la [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
+>
+> Avant la première connexion, crée ton client OAuth Google :
+> [docs/GOOGLE.md](docs/GOOGLE.md).
 
 ## Stack
 
