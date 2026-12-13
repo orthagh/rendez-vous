@@ -218,7 +218,7 @@ async fn add_google_account(
     }
     let saved = account.clone();
     with_store(&state, move |store| store.save_account(&saved)).await?;
-    log::info!("compte connecté : {}", account.email);
+    log::info!("compte Google connecté");
 
     let handle = app.clone();
     tauri::async_runtime::spawn(async move { sync::sync_all(&handle).await });

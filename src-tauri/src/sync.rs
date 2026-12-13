@@ -70,7 +70,10 @@ pub async fn sync_all(app: &AppHandle) {
     let mut errors = Vec::new();
     let mut needs_reauth = Vec::new();
     let mut synced = 0usize;
-    for account in &accounts {
+    // Pas d'adresse ni d'identifiant d'agenda dans les logs : ce sont souvent
+    // des e-mails. Les comptes sont désignés par leur rang.
+    for (rank, account) in accounts.iter().enumerate() {
+        let rank = rank + 1;
         let provider = match account.provider {
             ProviderKind::Google => google.as_ref(),
             _ => continue,
@@ -79,21 +82,23 @@ pub async fn sync_all(app: &AppHandle) {
             Ok(report) => {
                 synced += 1;
                 log::info!(
-                    "sync {} : {} agendas, {} changements, {} complètes",
-                    account.email,
+                    "sync du compte {rank} : {} agendas, {} changements, {} complètes",
                     report.calendars,
                     report.changes,
                     report.full_resyncs
                 );
-                for (calendar, err) in report.failed {
-                    log::warn!("sync de {calendar} : {err}");
+                if !report.failed.is_empty() {
+                    log::warn!(
+                        "sync du compte {rank} : {} agendas en échec",
+                        report.failed.len()
+                    );
                 }
             }
             Err(SyncError::Provider(ProviderError::Unauthorized)) => {
                 needs_reauth.push(account.id.clone());
             }
             Err(err) => {
-                log::warn!("sync {} : {err}", account.email);
+                log::warn!("sync du compte {rank} : échec");
                 errors.push(format!("{} : {err}", account.email));
             }
         }

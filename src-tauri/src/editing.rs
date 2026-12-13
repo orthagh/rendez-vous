@@ -128,7 +128,7 @@ pub async fn create_event(
         reminders: ReminderPolicy::calendar_default(),
     };
     let event = provider.create_event(&account, &draft).await?;
-    log::info!("événement créé dans {}", event.calendar_id);
+    log::info!("événement créé");
     store_and_notify(&app, &state, event).await
 }
 

@@ -202,7 +202,7 @@ impl CalendarProvider for GoogleProvider {
                 }
                 match mapping::event(calendar, raw) {
                     Ok(event) => changes.push(EventChange::Upsert(event)),
-                    Err(err) => log::warn!("événement ignoré dans {calendar} : {err}"),
+                    Err(err) => log::warn!("événement ignoré : {err}"),
                 }
             }
             if let Some(token) = events.next_page_token {
@@ -210,7 +210,7 @@ impl CalendarProvider for GoogleProvider {
                 continue;
             }
             if events.next_sync_token.is_none() {
-                log::warn!("pas de syncToken pour {calendar} : prochaine sync complète");
+                log::warn!("pas de syncToken : prochaine sync complète de cet agenda");
             }
             return Ok(SyncBatch {
                 changes,
