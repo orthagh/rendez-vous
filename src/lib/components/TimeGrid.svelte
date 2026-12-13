@@ -323,6 +323,10 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
     white-space: nowrap;
   }
 
+  .dayhead.today .weekday {
+    color: var(--accent);
+  }
+
   .dayhead.today .num {
     background: var(--accent-bg);
     color: var(--accent-fg);

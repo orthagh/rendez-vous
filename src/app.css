@@ -294,6 +294,21 @@ textarea {
   background: color-mix(in srgb, var(--accent-bg) 78%, black);
 }
 
+/* Action principale (« Nouvel événement ») : pastille ronde à l'accent. */
+button.suggested {
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent-fg);
+}
+
+button.suggested:hover {
+  background: color-mix(in srgb, var(--accent-bg) 88%, black);
+}
+
+button.suggested:active {
+  background: color-mix(in srgb, var(--accent-bg) 78%, black);
+}
+
 /* Barres de défilement discrètes, comme les « overlay scrollbars » GNOME :
  * fines, invisibles tant que la souris n'est pas sur la zone qui défile. */
 * {

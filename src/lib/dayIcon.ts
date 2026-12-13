@@ -7,8 +7,26 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const FONT = '"Inter Variable", Inter, "Segoe UI", sans-serif';
 
-/** Dessine l'icône (géométrie de src-tauri/icons/app-icon.svg, 128 unités). */
-export function drawDayIcon(day: number, size = 64): HTMLCanvasElement {
+/** Couleur d'accent courante (bleu par défaut), en #rrggbb. */
+function accentColor(): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue("--accent-bg").trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : "#3584e4";
+}
+
+/** Mélange une couleur #rrggbb avec du blanc (`amount` entre 0 et 1). */
+function lighten(hex: string, amount: number): string {
+  const channel = (i: number) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(c + (255 - c) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+/** Dessine l'icône (géométrie de src-tauri/icons/app-icon.svg, 128 unités),
+ * bandeau à la couleur d'accent. */
+export function drawDayIcon(day: number, size = 64, accent = accentColor()): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -29,8 +47,8 @@ export function drawDayIcon(day: number, size = 64): HTMLCanvasElement {
   ctx.roundRect(12, 14, 104, 96, 16);
   ctx.clip();
   const band = ctx.createLinearGradient(0, 14, 0, 44);
-  band.addColorStop(0, "#62a0ea");
-  band.addColorStop(1, "#3584e4");
+  band.addColorStop(0, lighten(accent, 0.25));
+  band.addColorStop(1, accent);
   ctx.fillStyle = band;
   ctx.fillRect(12, 14, 104, 30);
   ctx.restore();
@@ -84,10 +102,17 @@ export function keepDayIcon(): () => void {
     clearTimeout(timer);
     timer = setTimeout(refresh, midnight.getTime() - now.getTime());
   };
+  // Changement de couleur d'accent : redessiner tout de suite.
+  const redraw = () => {
+    shown = -1;
+    refresh();
+  };
   refresh();
   window.addEventListener("focus", refresh);
+  window.addEventListener("accent-change", redraw);
   return () => {
     clearTimeout(timer);
     window.removeEventListener("focus", refresh);
+    window.removeEventListener("accent-change", redraw);
   };
 }

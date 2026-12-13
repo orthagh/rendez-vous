@@ -69,7 +69,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     {#if !sidebarOpen}
       <div class="group" data-tauri-drag-region>
         <button aria-label="Afficher la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
-        <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+        <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
       </div>
     {/if}
     <div class="group nav" data-tauri-drag-region>
@@ -193,9 +193,10 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   }
 
   .nav .today {
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-semibold);
     padding-inline: 12px;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-bg) 45%, transparent);
     margin-right: 6px;
   }
 
@@ -243,13 +244,12 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     color: var(--fg-dim);
   }
 
+  /* Vue active : remplie à l'accent. */
   .switcher button.active {
-    background: var(--view-bg);
-    color: var(--fg);
+    background: var(--accent-bg);
+    color: var(--accent-fg);
     font-weight: var(--weight-semibold);
-    box-shadow:
-      0 1px 2px rgb(0 0 6 / 0.12),
-      0 0 0 1px rgb(0 0 6 / 0.04);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--accent-bg) 40%, transparent);
   }
 
   .short,

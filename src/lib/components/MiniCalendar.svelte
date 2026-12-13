@@ -138,13 +138,14 @@ function shift(delta: number) {
     border-radius: 999px;
   }
 
+  /* Période affichée : bande teintée à l'accent. */
   .day.in-view {
-    background: var(--hover);
+    background: var(--selected);
     border-radius: 0;
   }
 
   .day.in-view:hover {
-    background: var(--active);
+    background: color-mix(in srgb, var(--accent-bg) 24%, transparent);
   }
 
   .day.band-start {

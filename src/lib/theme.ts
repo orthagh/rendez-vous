@@ -51,4 +51,5 @@ export function applyAccent(accent: Accent): void {
     document.documentElement.dataset.accent = accent;
     localStorage.setItem(ACCENT_KEY, accent);
   }
+  window.dispatchEvent(new Event("accent-change"));
 }

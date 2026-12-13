@@ -103,7 +103,7 @@ function toggleSection(id: string) {
     <button aria-label="Masquer la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
     <span class="app" data-tauri-drag-region>Rendez-vous</span>
     <button aria-label="Préférences" title="Préférences (Ctrl+,)" class="icon-only" onclick={onPreferences}><Icon name="preferences" /></button>
-    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
   </div>
 
   <div class="content">
@@ -228,7 +228,7 @@ function toggleSection(id: string) {
   .section {
     font-size: var(--text-2xs);
     font-weight: var(--weight-bold);
-    color: var(--fg-faint);
+    color: var(--accent);
     text-transform: uppercase;
     letter-spacing: 0.07em;
   }
@@ -316,7 +316,7 @@ function toggleSection(id: string) {
     margin: 10px 8px 2px;
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
-    color: var(--fg-dim);
+    color: var(--accent);
   }
 
   .day .label::first-letter {
