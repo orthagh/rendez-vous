@@ -82,13 +82,16 @@ const MAX_VISIBLE = 3;
     {/each}
   </div>
   <div class="cells">
-    {#each days as key (key)}
+    {#each days as key, i (key)}
       {@const date = parseDayKey(key)}
       {@const list = (byDay.get(key) ?? []).filter((e) => !inBars.has(eventKey(e)))}
       {@const slots = (slotsOf.get(key) ?? []).slice(0, MAX_VISIBLE)}
       {@const shown = list.slice(0, MAX_VISIBLE - slots.length)}
-      {@const hidden =
-        (slotsOf.get(key) ?? []).slice(MAX_VISIBLE).filter((s) => s !== null).length + list.length - shown.length}
+      {@const hiddenEvents = [
+        ...bars.filter((b) => b.lane >= MAX_VISIBLE && b.start <= i && i < b.start + b.span).map((b) => b.event),
+        ...list.slice(shown.length),
+      ]}
+      {@const hidden = hiddenEvents.length}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="cell"
@@ -153,7 +156,37 @@ const MAX_VISIBLE = 3;
           {/each}
         </ul>
         {#if hidden > 0}
-          <button class="more" onclick={() => onOpenDay(key)}>+{hidden} autres</button>
+          <!-- « +n autres » : ce qui ne tient pas dans la case, dans une petite bulle. -->
+          <button class="more" popovertarget="more-{key}" style:anchor-name="--more-{key}">+{hidden} autres</button>
+          <div
+            id="more-{key}"
+            class="day-popover"
+            popover="auto"
+            role="dialog"
+            aria-label={date.toLocaleDateString("fr-FR", { dateStyle: "full" })}
+            style:position-anchor="--more-{key}"
+          >
+            <ul>
+              {#each hiddenEvents as event (eventKey(event))}
+                <li>
+                  <button
+                    class="event"
+                    class:all-day={isAllDay(event) || inBars.has(eventKey(event))}
+                    style:--cal-color={colorOf.get(event.calendar_id) ?? "var(--accent)"}
+                    onclick={(e) => {
+                      e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+                      onSelect(event);
+                    }}
+                  >
+                    <span class="dot" aria-hidden="true"></span>
+                    {#if !isAllDay(event) && !inBars.has(eventKey(event))}<span class="time">{formatStart(event)}</span>{/if}
+                    {#if event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}
+                    <span class="title">{event.title || "(Sans titre)"}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/if}
       </div>
     {/each}
@@ -350,6 +383,31 @@ const MAX_VISIBLE = 3;
 
   .event.bar.before.after {
     width: calc(var(--span) * 100% + (var(--span) - 1) * 9px + 10px);
+  }
+
+  /* Bulle « +n autres » : les événements qui ne tiennent pas dans la case. */
+  .day-popover {
+    /* Sous le lien, aligné à gauche ; retournée si elle déborde. */
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      bottom span-left,
+      top span-right,
+      top span-left;
+    margin-top: 2px;
+    width: 240px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--popover-bg);
+    color: var(--fg);
+    box-shadow: 0 8px 28px rgb(0 0 6 / 0.2);
+    cursor: auto;
+  }
+
+  .day-popover ul {
+    margin: 0;
   }
 
   .event.ghost {

@@ -316,3 +316,18 @@ test("en vue mois, le mini-calendrier ne met en avant qu'une semaine", async ({ 
   await page.keyboard.press("j");
   await expect(mini.locator(".day.in-view")).toHaveCount(1);
 });
+
+test("« +n autres » montre la journée dans une bulle", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "narrow", "pastilles seules en fenêtre étroite");
+  await page.keyboard.press("m");
+  const more = page.getByRole("button", { name: /^\+\d+ autres$/ }).first();
+  await more.click();
+  const pop = page.locator(".day-popover:popover-open");
+  await expect(pop).toBeVisible();
+  // On reste en vue mois, et la bulle ne liste que ce que la case cache.
+  await expect(page.getByRole("grid", { name: "Vue mensuelle" })).toBeVisible();
+  const n = Number((await more.textContent())?.match(/\d+/)?.[0]);
+  await expect(pop.locator(".event")).toHaveCount(n);
+  await pop.locator(".event").first().click();
+  await expect(pop).toHaveCount(0);
+});
