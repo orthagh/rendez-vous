@@ -235,7 +235,19 @@ function toggleSection(id: string) {
 
   .heading {
     margin: 22px 0 0;
-    padding: 4px 8px;
+    padding: 5px 8px;
+  }
+
+  /* Titres de section (« À venir », « Agendas ») : bandeau teinté à l'accent. */
+  .heading,
+  .section:not(.account-name) {
+    min-height: 26px;
+    border-radius: var(--radius-s);
+    background: var(--selected);
+  }
+
+  .section:not(.account-name):hover {
+    background: color-mix(in srgb, var(--accent-bg) 22%, transparent);
   }
 
   .section {
@@ -244,7 +256,7 @@ function toggleSection(id: string) {
     gap: 4px;
     width: 100%;
     min-height: 26px;
-    padding: 3px 6px 3px 4px;
+    padding: 3px 8px 3px 6px;
     text-align: left;
   }
 
