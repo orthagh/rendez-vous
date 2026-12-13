@@ -1,0 +1,18 @@
+# Rust
+/target/
+/src-tauri/gen/schemas/
+
+# Node
+node_modules/
+/dist/
+
+# Tests
+/test-results/
+/playwright-report/
+/coverage/
+
+# Secrets : ne jamais committer de clé de signature
+*.key
+*.key.pub.bak
+.env
+.env.*

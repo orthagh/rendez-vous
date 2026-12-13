@@ -1,0 +1,28 @@
+# Hooks Git locaux (installés par `pnpm install` via le script `prepare`).
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,js,json,svelte,css}"
+      run: pnpm biome check --no-errors-on-unmatched {staged_files}
+    rustfmt:
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+    gitleaks:
+      run: gitleaks git --staged --redact --no-banner
+      skip:
+        - run: "! command -v gitleaks"
+
+commit-msg:
+  commands:
+    conventional:
+      run: >-
+        grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?!?: ' {1}
+        || (echo "Message attendu au format Conventional Commits, ex. feat: ..." && exit 1)
+
+pre-push:
+  commands:
+    clippy:
+      run: cargo clippy --workspace --all-targets -- -D warnings
+    tests:
+      run: cargo test --workspace && pnpm test

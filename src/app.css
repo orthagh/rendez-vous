@@ -1,0 +1,91 @@
+/* Palette inspirée de libadwaita (GNOME), clair et sombre. */
+:root {
+  --accent: #3584e4;
+  --accent-fg: #ffffff;
+  --window-bg: #fafafb;
+  --view-bg: #ffffff;
+  --sidebar-bg: #ebebed;
+  --headerbar-bg: #ffffff;
+  --fg: #1e1e20;
+  --fg-dim: rgb(30 30 32 / 0.55);
+  --border: rgb(0 0 6 / 0.1);
+  --hover: rgb(0 0 6 / 0.06);
+  --today-bg: rgb(53 132 228 / 0.12);
+  --shadow: 0 1px 3px rgb(0 0 6 / 0.12), 0 6px 24px rgb(0 0 6 / 0.12);
+  --radius: 10px;
+
+  color-scheme: light dark;
+  font-family: "Segoe UI Variable Text", "Segoe UI", Cantarell, Inter, system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--window-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #78aeed;
+    --accent-fg: #1e1e20;
+    --window-bg: #222226;
+    --view-bg: #1d1d20;
+    --sidebar-bg: #2e2e32;
+    --headerbar-bg: #2e2e32;
+    --fg: #ffffff;
+    --fg-dim: rgb(255 255 255 / 0.55);
+    --border: rgb(255 255 255 / 0.1);
+    --hover: rgb(255 255 255 / 0.07);
+    --today-bg: rgb(120 174 237 / 0.16);
+    --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 6px 24px rgb(0 0 0 / 0.4);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pill {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.pill:hover {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

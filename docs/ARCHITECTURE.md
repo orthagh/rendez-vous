@@ -1,0 +1,63 @@
+# Architecture
+
+## Vue d'ensemble
+
+```
+            ┌──────────────── src/ (Svelte 5) ────────────────┐
+            │ vues Mois/Semaine/Jour/Agenda, barre latérale   │
+            └───────────────┬─────────────────────────────────┘
+                            │ commandes Tauri (IPC)
+            ┌───────────────▼──── src-tauri/ ─────────────────┐
+            │ assemblage, commandes, zone de notification,    │
+            │ notifications, mise à jour                      │
+            └───┬───────────────────┬─────────────────────┬───┘
+                │                   │                     │
+      ┌─────────▼────────┐ ┌────────▼─────────┐ ┌─────────▼──────────┐
+      │ rdv-provider-*   │ │ rdv-core          │ │ rdv-store-sqlite   │
+      │ (Google, demain  │─▶ domaine + ports   ◀─│ cache local        │
+      │ CalDAV, Graph…)  │ │ rappels, visios,  │ │ (hors ligne)       │
+      └──────────────────┘ │ sync              │ └────────────────────┘
+                           └───────────────────┘
+```
+
+`rdv-core` ne fait aucune entrée/sortie. Il définit les **ports** :
+
+| Port               | Rôle                                                                | Adaptateurs                                                             |
+| ------------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `CalendarProvider` | lister les agendas, sync incrémentale, créer / modifier / supprimer | Google (M1) ; CalDAV, Microsoft Graph, ICS en lecture seule (plus tard) |
+| `EventStore`       | cache local, source de vérité de l'affichage                        | SQLite ; mémoire (tests)                                                |
+| `Notifier`         | afficher un rappel                                                  | notifications Windows (M2)                                              |
+| `SecretStore`      | jetons OAuth                                                        | Gestionnaire d'identification Windows (M1)                              |
+
+Ajouter un fournisseur = un crate `rdv-provider-xxx` qui implémente
+`CalendarProvider`, sans toucher au cœur ni à l'interface.
+
+## Décisions
+
+- **Données en local d'abord** : l'interface lit le cache SQLite ; la sync
+  tourne en tâche de fond (minuteur, retour au premier plan, sortie de veille).
+  Les notifications « push » de Google exigent un webhook public : inadaptées
+  à une appli de bureau.
+- **Sync incrémentale** : `syncToken` Google ; s'il expire (410), le moteur
+  relance une sync complète et purge l'agenda local.
+- **Identifiants d'agenda préfixés par le compte** (`compte::agenda`) : un
+  agenda partagé visible depuis deux comptes reste distinct.
+- **Visios** : `conferenceData` en priorité, sinon lien Meet / Zoom / Teams /
+  Jitsi / Webex trouvé dans le lieu ou la description. HTTPS uniquement. Une
+  nouvelle visio Meet utilise un `requestId` unique par événement.
+- **Conflits d'écriture** : `etag` envoyé en `If-Match` ; en cas de 412,
+  l'utilisateur choisit.
+- **OAuth Google** : client « application de bureau », redirection loopback
+  - PKCE. L'appli doit être publiée « In production » (même non vérifiée),
+    sinon le jeton de rafraîchissement expire au bout de 7 jours.
+
+## Feuille de route
+
+| Jalon                       | Contenu                                                                                                                                                                   | État |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| **M0 Socle**                | workspace, cœur et ports, cache SQLite, mapping Google, interface Mois (démo), CI, scans sécurité, release                                                                | ✅   |
+| **M1 Lecture**              | OAuth multi-comptes, client Google, sync incrémentale, vues Semaine / Jour / Agenda, mini-calendrier, couleurs et bascule d'agendas, assainissement HTML                  |      |
+| **M2 Ne plus rien oublier** | zone de notification, lancement au démarrage, notifications Windows avec « Rejoindre », prochaine réunion dans le menu de l'icône, mise à jour automatique                |      |
+| **M3 Écriture**             | création rapide (popover), éditeur complet, glisser-déposer, ajout d'une visio Meet, répétitions (cette occurrence / les suivantes / toutes), file d'écritures hors ligne |      |
+| **M4 Confort**              | recherche, raccourcis clavier, saisie en langage naturel (français), import / export .ics, double fuseau                                                                  |      |
+| Plus tard                   | CalDAV, Microsoft Graph, build Linux                                                                                                                                      |      |
