@@ -24,10 +24,11 @@ test("navigue entre les mois et revient à aujourd'hui", async ({ page }) => {
 
 test("masque un agenda depuis la barre latérale", async ({ page, viewport }) => {
   test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
-  const yoga = page.locator(".cell").getByRole("button", { name: /Yoga/ });
-  await expect(yoga).toHaveCount(1);
+  // Événements de l'agenda « femme » visibles dans la vue mois.
+  const hers = page.locator(".cell").getByRole("button", { name: /Yoga|Sortie d'école|Marché|Cinéma/ });
+  await expect(hers).not.toHaveCount(0);
   await page.getByLabel("Agenda de ma femme").uncheck();
-  await expect(yoga).toHaveCount(0);
+  await expect(hers).toHaveCount(0);
 });
 
 test("ouvre le détail d'une réunion avec un bouton Rejoindre", async ({ page }) => {

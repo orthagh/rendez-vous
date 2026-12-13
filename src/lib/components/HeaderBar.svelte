@@ -63,7 +63,8 @@ const syncLabel = $derived.by(() => {
 const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_reauth.length > 0));
 </script>
 
-<header data-tauri-drag-region>
+<header>
+<div class="bar" data-tauri-drag-region>
   <div class="start" data-tauri-drag-region>
     {#if !sidebarOpen}
       <div class="group" data-tauri-drag-region>
@@ -100,7 +101,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
       {/each}
     </div>
   </div>
-  <div class="end" data-tauri-drag-region>
+  <div class="end" class:demo data-tauri-drag-region>
     {#if demo}<span class="badge" title="Hors de Tauri : données fictives">Démo</span>{/if}
     <label class="search">
       <Icon name="search" size={15} />
@@ -136,20 +137,29 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     </button>
     <WindowControls />
   </div>
+</div>
 </header>
 
 <style>
   /* Trois zones : navigation à gauche, sélecteur de vue au centre exact,
    * recherche et contrôles de fenêtre à droite. */
+  /* Les seuils suivent la largeur de l'en-tête, pas celle de la fenêtre :
+   * la barre latérale ouverte lui prend 272 px. */
   header {
+    container: header / inline-size;
+    background: var(--headerbar-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* La zone de droite ne se comprime jamais sous son contenu : sans place
+   * pour centrer, le sélecteur se décale plutôt que de chevaucher la recherche. */
+  .bar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     align-items: center;
     gap: 12px;
     height: var(--header-height);
     padding-left: 10px;
-    background: var(--headerbar-bg);
-    border-bottom: 1px solid var(--border);
   }
 
   .start,
@@ -163,6 +173,11 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
 
   .end {
     justify-content: flex-end;
+  }
+
+  /* Hors de Tauri, pas de boutons de fenêtre au bord droit. */
+  .end.demo {
+    padding-right: 8px;
   }
 
   .center {
@@ -265,7 +280,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     color: var(--accent);
   }
 
-  @media (max-width: 1100px) {
+  @container header (max-width: 1040px) {
     .full {
       display: none;
     }
@@ -279,7 +294,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     }
 
     .search input {
-      width: 150px;
+      width: 162px;
     }
 
     .search input:focus,
@@ -289,9 +304,9 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   }
 
   /* Fenêtre réduite : la recherche se replie en icône et s'ouvre au focus. */
-  @media (max-width: 720px) {
+  @container header (max-width: 800px) {
     /* Plus de centrage exact : le titre se raccourcit pour laisser la place. */
-    header {
+    .bar {
       display: flex;
       gap: 4px;
       padding-left: 4px;
