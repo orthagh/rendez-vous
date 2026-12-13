@@ -294,9 +294,9 @@ textarea {
   background: color-mix(in srgb, var(--accent-bg) 78%, black);
 }
 
-/* Action principale (« Nouvel événement ») : pastille ronde à l'accent. */
+/* Action principale (« Nouvel événement ») : rectangle arrondi à l'accent. */
 button.suggested {
-  border-radius: 50%;
+  border-radius: var(--radius-s);
   background: var(--accent-bg);
   color: var(--accent-fg);
 }
