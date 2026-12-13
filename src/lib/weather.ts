@@ -1,0 +1,144 @@
+// Météo des jours à venir, d'après Open-Meteo (gratuit, sans clé).
+// Seules les coordonnées de la ville choisie quittent la machine ; sans
+// ville choisie, aucune requête n'est faite.
+
+import { addDays, type DayKey, dayKey } from "./dates";
+
+export interface WeatherPlace {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export type WeatherKind = "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm";
+
+export interface DayWeather {
+  kind: WeatherKind;
+  /** Libellé en français (« Averses de pluie »…). */
+  label: string;
+  max: number;
+  min: number;
+}
+
+/** Codes météo de l'OMS (champ `weather_code` d'Open-Meteo). */
+export function describeWeather(code: number): { kind: WeatherKind; label: string } {
+  if (code === 0) return { kind: "sun", label: "Ensoleillé" };
+  if (code === 1) return { kind: "sun", label: "Plutôt ensoleillé" };
+  if (code === 2) return { kind: "partly", label: "Éclaircies" };
+  if (code === 3) return { kind: "cloud", label: "Couvert" };
+  if (code === 45 || code === 48) return { kind: "fog", label: "Brouillard" };
+  if (code >= 51 && code <= 57) return { kind: "rain", label: "Bruine" };
+  if (code >= 61 && code <= 67) return { kind: "rain", label: "Pluie" };
+  if (code >= 71 && code <= 77) return { kind: "snow", label: "Neige" };
+  if (code >= 80 && code <= 82) return { kind: "rain", label: "Averses" };
+  if (code === 85 || code === 86) return { kind: "snow", label: "Averses de neige" };
+  if (code >= 95) return { kind: "storm", label: "Orages" };
+  return { kind: "cloud", label: "Nuageux" };
+}
+
+/** Infobulle d'un jour : « Éclaircies, 12° / 4° ». */
+export function weatherTitle(w: DayWeather): string {
+  return `${w.label}, ${w.max}° / ${w.min}°`;
+}
+
+interface ForecastResponse {
+  daily?: {
+    time: string[];
+    weather_code: number[];
+    temperature_2m_max: number[];
+    temperature_2m_min: number[];
+  };
+}
+
+/** Convertit la réponse d'Open-Meteo en météo par jour. */
+export function parseForecast(data: ForecastResponse): Map<DayKey, DayWeather> {
+  const out = new Map<DayKey, DayWeather>();
+  const daily = data.daily;
+  if (!daily) return out;
+  daily.time.forEach((key, i) => {
+    const code = daily.weather_code[i];
+    const max = daily.temperature_2m_max[i];
+    const min = daily.temperature_2m_min[i];
+    if (code === undefined || max === undefined || min === undefined) return;
+    out.set(key, { ...describeWeather(code), max: Math.round(max) || 0, min: Math.round(min) || 0 });
+  });
+  return out;
+}
+
+const PLACE_KEY = "rendez-vous.weather-place";
+const CACHE_KEY = "rendez-vous.weather-cache";
+/** Les prévisions sont relues au plus toutes les 3 heures. */
+const MAX_AGE = 3 * 3600 * 1000;
+
+export function savedPlace(): WeatherPlace | null {
+  try {
+    return JSON.parse(localStorage.getItem(PLACE_KEY) ?? "null") as WeatherPlace | null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePlace(place: WeatherPlace | null): void {
+  if (place) localStorage.setItem(PLACE_KEY, JSON.stringify(place));
+  else localStorage.removeItem(PLACE_KEY);
+  localStorage.removeItem(CACHE_KEY);
+}
+
+/** Cherche une ville ; `null` si rien ne correspond. */
+export async function findPlace(name: string): Promise<WeatherPlace | null> {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.search = new URLSearchParams({ name: name.trim(), count: "1", language: "fr", format: "json" }).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Recherche de ville impossible (${res.status})`);
+  const data = (await res.json()) as { results?: { name: string; latitude: number; longitude: number }[] };
+  const first = data.results?.[0];
+  return first ? { name: first.name, latitude: first.latitude, longitude: first.longitude } : null;
+}
+
+/** Prévisions sur 16 jours, depuis le cache s'il est récent. */
+export async function forecast(place: WeatherPlace): Promise<Map<DayKey, DayWeather>> {
+  const cached = readCache(place);
+  if (cached) return parseForecast(cached);
+  const url = new URL("https://api.open-meteo.com/v1/forecast");
+  url.search = new URLSearchParams({
+    latitude: place.latitude.toFixed(2),
+    longitude: place.longitude.toFixed(2),
+    daily: "weather_code,temperature_2m_max,temperature_2m_min",
+    timezone: "auto",
+    forecast_days: "16",
+  }).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Météo indisponible (${res.status})`);
+  const data = (await res.json()) as ForecastResponse;
+  localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), place, data }));
+  return parseForecast(data);
+}
+
+function readCache(place: WeatherPlace): ForecastResponse | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null") as {
+      at: number;
+      place: WeatherPlace;
+      data: ForecastResponse;
+    } | null;
+    if (!c || Date.now() - c.at > MAX_AGE) return null;
+    if (c.place.latitude !== place.latitude || c.place.longitude !== place.longitude) return null;
+    return c.data;
+  } catch {
+    return null;
+  }
+}
+
+/** Prévisions fictives pour le mode démo (pas de réseau). */
+export function demoForecast(today: Date): Map<DayKey, DayWeather> {
+  const codes = [2, 0, 1, 61, 3, 80, 0, 2, 71, 45, 95, 1, 3, 63, 0, 2];
+  const time = codes.map((_, i) => dayKey(addDays(today, i)));
+  return parseForecast({
+    daily: {
+      time,
+      weather_code: codes,
+      temperature_2m_max: codes.map((_, i) => 9 + ((i * 5) % 7)),
+      temperature_2m_min: codes.map((_, i) => 1 + ((i * 3) % 5)),
+    },
+  });
+}

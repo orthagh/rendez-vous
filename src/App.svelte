@@ -28,6 +28,15 @@ import {
 import { type EventForm, formFromEvent, formToInput, newForm, nextHalfHour } from "./lib/editor";
 import { descriptionHtml } from "./lib/sanitize";
 import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib/types";
+import {
+  type DayWeather,
+  demoForecast,
+  findPlace,
+  forecast,
+  savedPlace,
+  savePlace,
+  type WeatherPlace,
+} from "./lib/weather";
 
 const VIEW_KEY = "rendez-vous.view";
 const savedView = localStorage.getItem(VIEW_KEY);
@@ -62,6 +71,58 @@ const visibleIds = $derived(new Set(calendars.filter((c) => c.visible).map((c) =
 const visibleEvents = $derived(events.filter((e) => visibleIds.has(e.calendar_id)));
 const colorOf = $derived(new Map(calendars.map((c) => [c.id, c.color])));
 const writable = $derived(calendars.filter((c) => c.access_role === "owner" || c.access_role === "writer"));
+/** Météo des jours à venir pour la ville choisie (rien sans ville). */
+let weatherPlace = $state<WeatherPlace | null>(
+  backend.demo ? { name: "Paris", latitude: 48.85, longitude: 2.35 } : savedPlace(),
+);
+let weather = $state<Map<DayKey, DayWeather>>(new Map());
+/** Change chaque heure : relit les prévisions (le cache en garde 3 h). */
+let weatherTick = $state(0);
+
+$effect(() => {
+  const place = weatherPlace;
+  void weatherTick;
+  if (!place) {
+    weather = new Map();
+    return;
+  }
+  if (backend.demo) {
+    weather = demoForecast(new Date());
+    return;
+  }
+  let stale = false;
+  forecast(place)
+    .then((w) => {
+      if (!stale) weather = w;
+    })
+    // Hors ligne : on garde les dernières prévisions affichées, sans erreur.
+    .catch(() => {});
+  return () => {
+    stale = true;
+  };
+});
+
+async function chooseWeatherPlace(name: string | null): Promise<string | null> {
+  if (name === null) {
+    savePlace(null);
+    weatherPlace = null;
+    return null;
+  }
+  if (backend.demo) {
+    weatherPlace = { name, latitude: 48.85, longitude: 2.35 };
+    return null;
+  }
+  try {
+    const place = await findPlace(name);
+    if (!place) return `Aucune ville trouvée pour « ${name} ».`;
+    savePlace(place);
+    weatherPlace = place;
+    return null;
+  } catch (e) {
+    return String(e);
+  }
+}
+
 /** Mois affiché par le mini-calendrier et ses événements (pour les points). */
 let miniMonth = $state<{ year: number; month: number } | null>(null);
 let miniEvents = $state<CalEvent[]>([]);
@@ -187,6 +248,7 @@ onMount(() => {
     if (accounts.length > 0 && Date.now() - last > 60_000) syncNow();
   };
   window.addEventListener("focus", onFocus);
+  const weatherTimer = setInterval(() => (weatherTick += 1), 3600 * 1000);
   // Fenêtre rétrécie : masquer la barre latérale ; élargie : la rouvrir.
   const media = window.matchMedia(NARROW);
   const onMedia = (e: MediaQueryListEvent) => {
@@ -197,6 +259,7 @@ onMount(() => {
   return () => {
     media.removeEventListener("change", onMedia);
     window.removeEventListener("focus", onFocus);
+    clearInterval(weatherTimer);
     for (const p of unlisten) p.then((stop) => stop());
   };
 });
@@ -367,6 +430,9 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       onRemoveAccount={removeAccount}
       onToggleSidebar={() => (sidebarOpen = false)}
       onNew={() => newEvent()}
+      {weather}
+      {weatherPlace}
+      onWeatherPlace={chooseWeatherPlace}
     />
     {#if narrow}
       <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
@@ -412,7 +478,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {:else if query.trim()}
         <SearchResults query={query.trim()} {results} {colorOf} onSelect={(e) => (selected = e)} />
       {:else if view === "month"}
-        <MonthView {days} month={focus.getMonth() + 1} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEventOn} />
+        <MonthView {days} month={focus.getMonth() + 1} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEventOn} {weather} />
       {:else if view === "quarter" || view === "year"}
         <MultiMonthView
           months={viewMonths(view, focus)}
@@ -425,7 +491,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
           onCreate={newEventOn}
         />
       {:else}
-        <TimeGrid {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEvent} />
+        <TimeGrid {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEvent} {weather} />
       {/if}
     </main>
   </div>

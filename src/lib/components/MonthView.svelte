@@ -2,7 +2,9 @@
 import { type DayKey, dayKey, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
 import { type PlaceRun, placeIcon, placeRuns } from "../places";
 import type { CalEvent } from "../types";
+import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
+import WeatherBadge from "./WeatherBadge.svelte";
 
 interface Props {
   days: DayKey[];
@@ -13,9 +15,11 @@ interface Props {
   onOpenDay: (key: DayKey) => void;
   /** Clic dans le vide d'une case : nouvel événement ce jour-là. */
   onCreate: (day: Date) => void;
+  /** Prévisions météo des jours à venir. */
+  weather: Map<DayKey, DayWeather>;
 }
 
-const { days, month, events, colorOf, onSelect, onOpenDay, onCreate }: Props = $props();
+const { days, month, events, colorOf, onSelect, onOpenDay, onCreate, weather }: Props = $props();
 
 function createOn(e: MouseEvent, key: DayKey) {
   const target = e.target as Element;
@@ -68,6 +72,7 @@ const MAX_VISIBLE = 3;
         onclick={(e) => createOn(e, key)}
       >
         <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
+        <span class="wx-slot"><WeatherBadge weather={weather.get(key)} size={13} /></span>
         {#if placeOf.get(key)}
           {@const p = placeOf.get(key)}
           {#if p}
@@ -137,6 +142,7 @@ const MAX_VISIBLE = 3;
   }
 
   .cell {
+    position: relative;
     cursor: cell;
     border-top: 1px solid var(--border);
     border-left: 1px solid var(--border);
@@ -162,6 +168,13 @@ const MAX_VISIBLE = 3;
 
   .weekend {
     background-color: var(--weekend-bg);
+  }
+
+  .wx-slot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    pointer-events: none;
   }
 
   /* Bande de lieu : déborde sur la bordure et les marges des cases voisines
@@ -294,6 +307,10 @@ const MAX_VISIBLE = 3;
 
   /* Étroit : on ne garde que des pastilles, comme GNOME Calendar en mobile. */
   @container (max-width: 560px) {
+    .wx-slot {
+      display: none;
+    }
+
     .event .time,
     .event .title,
     .place span,

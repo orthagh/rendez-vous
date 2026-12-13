@@ -191,3 +191,20 @@ test("le mini-calendrier marque d'un point par agenda tous les jours occupés", 
   // Un point par agenda : le Week-end chez les parents (Perso) et le reste.
   await expect.poll(() => mini.locator(".dots:has(span + span)").count()).toBeGreaterThan(0);
 });
+
+test("affiche la météo des jours à venir et laisse choisir la ville", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
+  await page.keyboard.press("s");
+  const badges = page.getByRole("grid", { name: "Vue de la semaine" }).getByRole("img", { name: /\d+° \/ -?\d+°/ });
+  await expect(badges.first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Ne plus afficher la météo" }).click();
+  await expect(badges).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Afficher la météo…" }).click();
+  const city = page.getByLabel("Ville pour la météo");
+  await city.fill("Lyon");
+  await city.press("Enter");
+  await expect(page.getByRole("button", { name: "Lyon" })).toBeVisible();
+  await expect(badges.first()).toBeVisible();
+});

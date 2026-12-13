@@ -1,8 +1,10 @@
 <script lang="ts">
 import { addDays, type DayKey, dayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
 import type { Account, CalEvent, Calendar, GoogleSetup } from "../types";
+import type { DayWeather, WeatherPlace } from "../weather";
 import Icon from "./Icon.svelte";
 import MiniCalendar from "./MiniCalendar.svelte";
+import WeatherBadge from "./WeatherBadge.svelte";
 
 interface Props {
   accounts: Account[];
@@ -19,6 +21,11 @@ interface Props {
   loginPending: boolean;
   onToggle: (id: string, visible: boolean) => void;
   onSelect: (e: CalEvent) => void;
+  /** Prévisions météo des jours à venir. */
+  weather: Map<DayKey, DayWeather>;
+  weatherPlace: WeatherPlace | null;
+  /** Choisit la ville de la météo (`null` : plus de météo) ; renvoie l'erreur éventuelle. */
+  onWeatherPlace: (name: string | null) => Promise<string | null>;
   onPick: (day: Date) => void;
   onAddAccount: () => void;
   onCancelLogin: () => void;
@@ -46,6 +53,9 @@ const {
   onRemoveAccount,
   onToggleSidebar,
   onNew,
+  weather,
+  weatherPlace,
+  onWeatherPlace,
 }: Props = $props();
 
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -84,6 +94,21 @@ const groups = $derived(
   })),
 );
 
+/** Saisie de la ville de la météo (`null` : pas en cours). */
+let placeInput = $state<string | null>(null);
+let placeError = $state<string | null>(null);
+let placeBusy = $state(false);
+
+async function submitPlace(e: SubmitEvent) {
+  e.preventDefault();
+  const name = placeInput?.trim();
+  if (!name) return;
+  placeBusy = true;
+  placeError = await onWeatherPlace(name);
+  placeBusy = false;
+  if (!placeError) placeInput = null;
+}
+
 /** Compte dont on attend la confirmation de retrait. */
 let confirmRemove = $state<string | null>(null);
 
@@ -121,7 +146,10 @@ function toggleSection(id: string) {
       <p class="empty">Rien dans les 7 prochains jours.</p>
     {:else}
       {#each soonByDay as day (day.key)}
-        <h3 class="day">{day.label}</h3>
+        <h3 class="day">
+          <span class="label">{day.label}</span>
+          <WeatherBadge weather={weather.get(day.key)} temps="both" />
+        </h3>
         <ul class="agenda">
           {#each day.events as e (eventKey(e))}
             <li>
@@ -177,6 +205,35 @@ function toggleSection(id: string) {
       </ul>
     </section>
   {/each}
+
+  <h2 class="heading">Météo</h2>
+  <div class="weather">
+    {#if placeInput !== null}
+      <form onsubmit={submitPlace}>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input
+          bind:value={placeInput}
+          placeholder="Ville, ex. Lyon"
+          aria-label="Ville pour la météo"
+          autofocus
+          disabled={placeBusy}
+          onkeydown={(e) => {
+            if (e.key === "Escape") placeInput = null;
+          }}
+        />
+      </form>
+      <p class="hint">{placeError ?? "Seule la position de cette ville est envoyée à Open-Meteo."}</p>
+    {:else if weatherPlace}
+      <button class="place-btn" title="Changer de ville" onclick={() => (placeInput = "")}>
+        <Icon name="pin" /><span class="name">{weatherPlace.name}</span>
+      </button>
+      <button class="icon" aria-label="Ne plus afficher la météo" title="Ne plus afficher la météo" onclick={() => onWeatherPlace(null)}>
+        <Icon name="close" size={14} />
+      </button>
+    {:else}
+      <button class="place-btn" onclick={() => (placeInput = "")}><Icon name="wx-partly" />Afficher la météo…</button>
+    {/if}
+  </div>
 
   <section class="add">
     {#if setup && !setup.configured}
@@ -363,16 +420,49 @@ function toggleSection(id: string) {
     color: var(--fg-dim);
   }
 
-  /* « À venir » : un libellé par jour, puis heure · barre · titre. */
+  /* « À venir » : un libellé par jour (et sa météo), puis heure · barre · titre. */
   .day {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     margin: 10px 8px 2px;
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
     color: var(--fg-dim);
   }
 
-  .day::first-letter {
+  .day .label::first-letter {
     text-transform: uppercase;
+  }
+
+  .weather {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+
+  .weather:hover .icon,
+  .weather .icon:focus-visible {
+    opacity: 1;
+  }
+
+  .weather form {
+    flex: 1;
+    padding: 0 4px;
+  }
+
+  .weather input {
+    width: 100%;
+  }
+
+  .place-btn {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 8px;
+    color: var(--fg-dim);
   }
 
   .agenda button {

@@ -2,7 +2,9 @@
 import { type DayKey, dayKey, eventKey, eventsByDay, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
 import { placeIcon, placeRuns } from "../places";
 import type { CalEvent } from "../types";
+import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
+import WeatherBadge from "./WeatherBadge.svelte";
 
 interface Props {
   days: DayKey[];
@@ -12,9 +14,11 @@ interface Props {
   onOpenDay: (key: DayKey) => void;
   /** Clic ou glisser dans une plage libre : nouvel événement sur ce créneau. */
   onCreate: (start: Date, end?: Date) => void;
+  /** Prévisions météo des jours à venir. */
+  weather: Map<DayKey, DayWeather>;
 }
 
-const { days, events, colorOf, onSelect, onOpenDay, onCreate }: Props = $props();
+const { days, events, colorOf, onSelect, onOpenDay, onCreate, weather }: Props = $props();
 
 /** Pas du glisser, en minutes. */
 const SNAP = 15;
@@ -119,6 +123,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
           <span class="weekday">{headFmt.format(date)}</span>
           <span class="num">{date.getDate()}</span>
         </button>
+        <WeatherBadge weather={weather.get(key)} />
       </div>
     {/each}
   </div>
@@ -258,8 +263,10 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 
   [role="columnheader"] {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
     padding-bottom: 4px;
   }
 
@@ -268,9 +275,14 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    width: 100%;
-    padding: 8px 4px 4px;
-    border-radius: 0;
+    min-width: 0;
+    padding: 8px 6px 4px;
+    border-radius: var(--radius-s);
+  }
+
+  /* Météo collée à la date, alignée sur son centre. */
+  [role="columnheader"] > :global(.wx) {
+    margin-top: 4px;
   }
 
   .weekday {
@@ -494,6 +506,13 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   }
 
   /* Semaine en fenêtre étroite : on ne garde que les titres. */
+  /* Colonnes étroites : l'icône seule, sans la température. */
+  @container (max-width: 760px) {
+    [role="columnheader"] :global(.wx .t) {
+      display: none;
+    }
+  }
+
   @container (max-width: 560px) {
     .row {
       grid-template-columns: 40px repeat(var(--cols), minmax(0, 1fr));
