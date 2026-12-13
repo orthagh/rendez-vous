@@ -76,6 +76,9 @@ let found = $state<CalEvent[] | null>(null);
 let revision = $state(0);
 
 const days = $derived(viewDays(view, focus));
+/** Jours mis en avant dans le mini-calendrier : la période affichée en vue
+ * jour ou semaine, sinon seulement la semaine du jour choisi. */
+const miniSelection = $derived(new Set(view === "day" || view === "week" ? days : viewDays("week", focus)));
 const visibleIds = $derived(new Set(calendars.filter((c) => c.visible).map((c) => c.id)));
 const visibleEvents = $derived(events.filter((e) => visibleIds.has(e.calendar_id)));
 const colorOf = $derived(new Map(calendars.map((c) => [c.id, c.color])));
@@ -429,7 +432,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {upcoming}
       {colorOf}
       {focus}
-      visibleDays={new Set(days)}
+      visibleDays={miniSelection}
       {miniDots}
       onMiniMonth={(year, month) => {
         if (miniMonth?.year !== year || miniMonth.month !== month) miniMonth = { year, month };

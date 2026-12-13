@@ -305,3 +305,14 @@ test("replie tout le bloc Agendas", async ({ page }, testInfo) => {
   await toggle.click();
   await expect(page.getByRole("checkbox", { name: "Travail" })).toBeVisible();
 });
+
+test("en vue mois, le mini-calendrier ne met en avant qu'une semaine", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "narrow", "barre latérale masquée en fenêtre étroite");
+  const mini = page.getByLabel("Mini-calendrier");
+  await page.keyboard.press("m");
+  await expect(mini.locator(".day.in-view")).toHaveCount(7);
+  await page.keyboard.press("PageDown");
+  await expect(mini.locator(".day.in-view")).toHaveCount(7);
+  await page.keyboard.press("j");
+  await expect(mini.locator(".day.in-view")).toHaveCount(1);
+});
