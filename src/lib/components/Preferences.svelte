@@ -140,9 +140,7 @@ async function submitCity(e: SubmitEvent) {
         </form>
       </li>
     </ul>
-    <p class="note" class:warn={cityError}>
-      {cityError ?? "Prévisions Open-Meteo : seule la position de la ville est envoyée, et rien sans ville choisie."}
-    </p>
+    {#if cityError}<p class="note warn">{cityError}</p>{/if}
   </section>
 </dialog>
 
