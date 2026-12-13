@@ -331,3 +331,11 @@ test("« +n autres » montre la journée dans une bulle", async ({ page }, testI
   await pop.locator(".event").first().click();
   await expect(pop).toHaveCount(0);
 });
+
+test("propose de redémarrer quand une mise à jour est prête", async ({ page }) => {
+  await page.goto("/?update");
+  const banner = page.getByRole("status", { name: "Mise à jour disponible" });
+  await expect(banner).toContainText("Rendez-vous 9.9.9 est prête");
+  await banner.getByRole("button", { name: "Plus tard" }).click();
+  await expect(banner).toHaveCount(0);
+});

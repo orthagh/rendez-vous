@@ -11,6 +11,7 @@ import Preferences from "./lib/components/Preferences.svelte";
 import SearchResults from "./lib/components/SearchResults.svelte";
 import Sidebar from "./lib/components/Sidebar.svelte";
 import TimeGrid from "./lib/components/TimeGrid.svelte";
+import UpdateBanner from "./lib/components/UpdateBanner.svelte";
 import Welcome from "./lib/components/Welcome.svelte";
 import {
   addDays,
@@ -234,8 +235,12 @@ $effect(() => {
   };
 });
 
+/** Nouvelle version téléchargée, prête à installer (null : rien, ou « plus tard »). */
+let updateVersion = $state<string | null>(null);
+
 onMount(() => {
   loadAccounts().catch((e) => (error = String(e)));
+  backend.pendingUpdate().then((v) => (updateVersion = v));
   backend.syncStatus().then((s) => (sync = s));
   const unlisten = [
     backend.onSyncStatus((s) => {
@@ -251,6 +256,7 @@ onMount(() => {
       query = "";
       focus = new Date(start);
     }),
+    backend.onUpdateReady((v) => (updateVersion = v)),
   ];
   // Retour au premier plan : resynchroniser si la dernière date de plus d'une minute.
   const onFocus = () => {
@@ -508,6 +514,9 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {/if}
     </main>
   </div>
+  {#if updateVersion}
+    <UpdateBanner version={updateVersion} onInstall={backend.installUpdate} onLater={() => (updateVersion = null)} />
+  {/if}
   {#if preferencesOpen}
     <Preferences
       {accounts}

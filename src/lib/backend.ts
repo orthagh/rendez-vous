@@ -34,6 +34,11 @@ export interface Backend {
   onDataChanged(cb: () => void): Promise<() => void>;
   /** Clic sur une notification de rappel : début de l'événement (ISO 8601). */
   onReminderOpen(cb: (start: string) => void): Promise<() => void>;
+  /** Version téléchargée et prête à installer, s'il y en a une. */
+  pendingUpdate(): Promise<string | null>;
+  /** Installe la version prête et relance l'appli. */
+  installUpdate(): Promise<void>;
+  onUpdateReady(cb: (version: string) => void): Promise<() => void>;
 }
 
 /** Seuls les liens web sont ouverts : pas de `file:`, `javascript:`… */
@@ -74,6 +79,9 @@ const tauriBackend: Backend = {
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),
   onDataChanged: (cb) => listen("data-changed", () => cb()),
   onReminderOpen: (cb) => listen<string>("reminder-open", (e) => cb(e.payload)),
+  pendingUpdate: () => invoke<string | null>("pending_update"),
+  installUpdate: () => invoke<void>("install_update"),
+  onUpdateReady: (cb) => listen<{ version: string }>("update-ready", (e) => cb(e.payload.version)),
 };
 
 /** Minuscules sans accents, comme la recherche côté Rust. */
@@ -153,6 +161,10 @@ function demoBackend(): Backend {
     onSyncStatus: async () => () => {},
     onDataChanged: async () => () => {},
     onReminderOpen: async () => () => {},
+    // « ?update » dans l'adresse : simuler une mise à jour prête.
+    pendingUpdate: async () => (new URLSearchParams(location.search).has("update") ? "9.9.9" : null),
+    installUpdate: async () => {},
+    onUpdateReady: async () => () => {},
   };
 }
 

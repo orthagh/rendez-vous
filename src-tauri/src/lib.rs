@@ -20,6 +20,8 @@ mod editing;
 mod reminders;
 mod secrets;
 mod sync;
+#[cfg(desktop)]
+mod updates;
 
 use sync::SyncStatus;
 
@@ -356,8 +358,7 @@ pub fn run() {
         }
     }));
 
-    // Mises à jour signées (clé publique dans tauri.conf.json). L'interface
-    // de mise à jour arrive au jalon M2.
+    // Mises à jour signées (clé publique dans tauri.conf.json), voir updates.rs.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
@@ -388,6 +389,8 @@ pub fn run() {
             });
             sync::spawn_background(app.handle().clone());
             reminders::spawn(app.handle().clone());
+            #[cfg(desktop)]
+            updates::spawn(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -405,12 +408,27 @@ pub fn run() {
             set_calendar_visible,
             editing::create_event,
             editing::update_event,
-            editing::delete_event
+            editing::delete_event,
+            #[cfg(desktop)]
+            updates::pending_update,
+            #[cfg(desktop)]
+            updates::install_update
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(err) = result {
-        log::error!("échec du démarrage : {err}");
-        std::process::exit(1);
+    match result {
+        Ok(app) => app.run(|app, event| {
+            // Mise à jour prête et pas encore installée : à la fermeture.
+            #[cfg(desktop)]
+            if let tauri::RunEvent::Exit = event {
+                updates::install_on_exit(app);
+            }
+            #[cfg(not(desktop))]
+            let _ = (app, event);
+        }),
+        Err(err) => {
+            log::error!("échec du démarrage : {err}");
+            std::process::exit(1);
+        }
     }
 }
