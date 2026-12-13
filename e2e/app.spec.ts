@@ -194,7 +194,15 @@ test("le mini-calendrier marque d'un point par agenda tous les jours occupés", 
 
 test("affiche la météo des jours à venir et laisse choisir la ville dans les préférences", async ({ page }) => {
   await page.keyboard.press("s");
-  const badges = page.getByRole("grid", { name: "Vue de la semaine" }).getByRole("img", { name: /\d+° \/ -?\d+°/ });
+  const badges = page.getByRole("grid", { name: "Vue de la semaine" }).getByRole("button", { name: /\d+° \/ -?\d+°/ });
+  // Détail au clic : pluie, vent, soleil ; Échap le referme.
+  await badges.first().click();
+  const detail = page.getByRole("dialog", { name: /^Météo du / });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText("Vent");
+  await expect(detail).toContainText(/Soleil\s*08:\d\d – 16:\d\d/);
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
   await expect(badges.first()).toBeVisible();
 
   await page.keyboard.press("Control+,");

@@ -15,11 +15,22 @@ export interface WeatherPlace {
 export type WeatherKind = "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm";
 
 export interface DayWeather {
+  /** Jour concerné. */
+  day: DayKey;
   kind: WeatherKind;
   /** Libellé en français (« Averses de pluie »…). */
   label: string;
   max: number;
   min: number;
+  /** Détail affiché au clic, quand Open-Meteo le fournit. */
+  rainChance?: number;
+  /** Cumul de précipitations, en mm. */
+  rain?: number;
+  /** Vent maximal, en km/h. */
+  wind?: number;
+  /** Lever et coucher du soleil, heure locale du lieu (« 08:32 »). */
+  sunrise?: string;
+  sunset?: string;
 }
 
 /** Codes météo de l'OMS (champ `weather_code` d'Open-Meteo). */
@@ -49,6 +60,11 @@ interface ForecastResponse {
     weather_code: number[];
     temperature_2m_max: number[];
     temperature_2m_min: number[];
+    precipitation_probability_max?: (number | null)[];
+    precipitation_sum?: (number | null)[];
+    wind_speed_10m_max?: (number | null)[];
+    sunrise?: string[];
+    sunset?: string[];
   };
 }
 
@@ -62,13 +78,31 @@ export function parseForecast(data: ForecastResponse): Map<DayKey, DayWeather> {
     const max = daily.temperature_2m_max[i];
     const min = daily.temperature_2m_min[i];
     if (code === undefined || max === undefined || min === undefined) return;
-    out.set(key, { ...describeWeather(code), max: Math.round(max) || 0, min: Math.round(min) || 0 });
+    const w: DayWeather = {
+      day: key,
+      ...describeWeather(code),
+      max: Math.round(max) || 0,
+      min: Math.round(min) || 0,
+    };
+    const chance = daily.precipitation_probability_max?.[i];
+    if (typeof chance === "number") w.rainChance = Math.round(chance);
+    const rain = daily.precipitation_sum?.[i];
+    if (typeof rain === "number") w.rain = Math.round(rain * 10) / 10;
+    const wind = daily.wind_speed_10m_max?.[i];
+    if (typeof wind === "number") w.wind = Math.round(wind);
+    const sunrise = daily.sunrise?.[i]?.slice(11, 16);
+    if (sunrise) w.sunrise = sunrise;
+    const sunset = daily.sunset?.[i]?.slice(11, 16);
+    if (sunset) w.sunset = sunset;
+    out.set(key, w);
   });
   return out;
 }
 
 const PLACE_KEY = "rendez-vous.weather-place";
-const CACHE_KEY = "rendez-vous.weather-cache";
+/** « .v2 » : le cache précédent n'avait pas le détail (pluie, vent, soleil). */
+const CACHE_KEY = "rendez-vous.weather-cache.v2";
+localStorage.removeItem("rendez-vous.weather-cache");
 /** Les prévisions sont relues au plus toutes les 3 heures. */
 const MAX_AGE = 3 * 3600 * 1000;
 
@@ -145,7 +179,16 @@ export async function forecast(place: WeatherPlace): Promise<Map<DayKey, DayWeat
   url.search = new URLSearchParams({
     latitude: place.latitude.toFixed(2),
     longitude: place.longitude.toFixed(2),
-    daily: "weather_code,temperature_2m_max,temperature_2m_min",
+    daily: [
+      "weather_code",
+      "temperature_2m_max",
+      "temperature_2m_min",
+      "precipitation_probability_max",
+      "precipitation_sum",
+      "wind_speed_10m_max",
+      "sunrise",
+      "sunset",
+    ].join(","),
     timezone: "auto",
     forecast_days: "16",
   }).toString();
@@ -181,6 +224,11 @@ export function demoForecast(today: Date): Map<DayKey, DayWeather> {
       weather_code: codes,
       temperature_2m_max: codes.map((_, i) => 9 + ((i * 5) % 7)),
       temperature_2m_min: codes.map((_, i) => 1 + ((i * 3) % 5)),
+      precipitation_probability_max: codes.map((c) => (c >= 51 ? 70 + (c % 4) * 5 : c >= 3 ? 20 : 0)),
+      precipitation_sum: codes.map((c) => (c >= 51 ? 2.4 + (c % 5) : 0)),
+      wind_speed_10m_max: codes.map((_, i) => 8 + ((i * 7) % 23)),
+      sunrise: time.map((d, i) => `${d}T08:${String(30 + (i % 5)).padStart(2, "0")}`),
+      sunset: time.map((d, i) => `${d}T16:${String(55 + (i % 4)).padStart(2, "0")}`),
     },
   });
 }

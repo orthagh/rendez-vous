@@ -174,7 +174,7 @@ const MAX_VISIBLE = 3;
     position: absolute;
     top: 6px;
     right: 6px;
-    pointer-events: none;
+    z-index: 1;
   }
 
   /* Bande de lieu : déborde sur la bordure et les marges des cases voisines
