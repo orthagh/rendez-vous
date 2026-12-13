@@ -1,4 +1,5 @@
 <script lang="ts">
+import { flushSync } from "svelte";
 import { type DayKey, dayKey, eventKey, eventsByDay, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
 import { placeIcon, placeRuns } from "../places";
 import type { CalEvent } from "../types";
@@ -74,8 +75,11 @@ const draftRange = $derived.by(() => {
 const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-/** Hauteur d'une heure, en pixels. */
-const HOUR = 48;
+/** Hauteur d'une heure, en pixels : Ctrl+molette la change (gardée). */
+const HOUR_KEY = "rendez-vous.hour-height";
+const HOUR_MIN = 24;
+const HOUR_MAX = 160;
+let HOUR = $state(Math.min(HOUR_MAX, Math.max(HOUR_MIN, Number(localStorage.getItem(HOUR_KEY)) || 48)));
 const hours = Array.from({ length: 24 }, (_, h) => h);
 const headFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
 
@@ -97,7 +101,8 @@ const banners = $derived(
 /** Lieux de travail (« Bureau », « Domicile ») : bandes continues sous les dates. */
 const places = $derived(placeRuns(events, days));
 const isWeekend = (key: DayKey) => [0, 6].includes(parseDayKey(key).getDay());
-const placed = $derived(new Map(days.map((key) => [key, layoutDay(events, key)])));
+// Hauteur minimale d'un événement : 16 px, quel que soit le zoom.
+const placed = $derived(new Map(days.map((key) => [key, layoutDay(events, key, Math.ceil(960 / HOUR))])));
 
 let scroller: HTMLDivElement | undefined = $state();
 let scrolled = false;
@@ -107,6 +112,28 @@ $effect(() => {
     scroller.scrollTop = 7 * HOUR;
     scrolled = true;
   }
+});
+
+// Ctrl+molette (ou pincement sur pavé tactile) : zoom vertical de la grille,
+// centré sur l'heure sous le pointeur.
+$effect(() => {
+  const el = scroller;
+  if (!el) return;
+  const onWheel = (e: WheelEvent) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const y = e.clientY - el.getBoundingClientRect().top;
+    const minute = ((el.scrollTop + y) / HOUR) * 60;
+    const next = Math.min(HOUR_MAX, Math.max(HOUR_MIN, Math.round(HOUR * Math.exp(-e.deltaY * 0.0015))));
+    if (next === HOUR) return;
+    // Hauteur appliquée tout de suite, pour que le défilement ne soit pas
+    // borné par l'ancienne hauteur de la grille.
+    flushSync(() => (HOUR = next));
+    localStorage.setItem(HOUR_KEY, String(next));
+    el.scrollTop = (minute / 60) * next - y;
+  };
+  el.addEventListener("wheel", onWheel, { passive: false });
+  return () => el.removeEventListener("wheel", onWheel);
 });
 
 const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;

@@ -263,3 +263,22 @@ test("change la couleur d'accent et affiche le jour dans l'icône", async ({ pag
   await prefs.getByRole("radio", { name: "Bleu" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-accent", /./);
 });
+
+test("zoome la grille horaire avec Ctrl+molette", async ({ page }) => {
+  await page.keyboard.press("s");
+  const grid = page.getByRole("grid", { name: "Vue de la semaine" });
+  const height = () => grid.evaluate((g) => Number.parseFloat(getComputedStyle(g).getPropertyValue("--hour")));
+  expect(await height()).toBe(48);
+  const box = await grid.locator(".scroll").boundingBox();
+  if (!box) throw new Error("grille introuvable");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
+  await expect.poll(height).toBeGreaterThan(48);
+  // Gardé d'une session à l'autre.
+  const zoomed = await height();
+  await page.reload();
+  await page.keyboard.press("s");
+  await expect.poll(height).toBe(zoomed);
+});
