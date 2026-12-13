@@ -41,7 +41,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": ["nsis"],
     "publisher": "Rendez-vous",
     "category": "Productivity",
     "shortDescription": "Agenda de bureau pour Google Calendar",
@@ -51,9 +51,6 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["French", "English"]
-      },
-      "wix": {
-        "language": ["fr-FR", "en-US"]
       }
     },
     "createUpdaterArtifacts": true

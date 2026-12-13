@@ -78,7 +78,6 @@ jobs:
         with:
           subject-path: |
             target/release/bundle/nsis/*.exe
-            target/release/bundle/msi/*.msi
       - name: Joindre le SBOM à la release
         shell: bash
         env:
