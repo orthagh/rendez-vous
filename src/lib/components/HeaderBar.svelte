@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { ViewKind } from "../dates";
+import { _, locale, pgettext } from "../i18n";
 import type { SyncStatus } from "../types";
 import DateJump from "./DateJump.svelte";
 import Icon from "./Icon.svelte";
@@ -45,20 +46,20 @@ const {
 }: Props = $props();
 
 const views: { kind: ViewKind; label: string; key: string }[] = [
-  { kind: "day", label: "Jour", key: "J" },
-  { kind: "week", label: "Semaine", key: "S" },
-  { kind: "month", label: "Mois", key: "M" },
-  { kind: "quarter", label: "Trimestre", key: "R" },
-  { kind: "year", label: "Année", key: "A" },
+  { kind: "day", label: _("Jour"), key: pgettext("raccourci de vue", "J") },
+  { kind: "week", label: _("Semaine"), key: pgettext("raccourci de vue", "S") },
+  { kind: "month", label: _("Mois"), key: pgettext("raccourci de vue", "M") },
+  { kind: "quarter", label: _("Trimestre"), key: pgettext("raccourci de vue", "R") },
+  { kind: "year", label: _("Année"), key: pgettext("raccourci de vue", "A") },
 ];
 
-const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 const syncLabel = $derived.by(() => {
-  if (!sync) return "Synchroniser";
-  if (sync.running) return "Synchronisation…";
-  if (sync.errors.length > 0) return `Erreur de synchronisation : ${sync.errors.join(" ; ")}`;
-  if (sync.last_success) return `Synchronisé à ${timeFmt.format(new Date(sync.last_success))}`;
-  return "Synchroniser";
+  if (!sync) return _("Synchroniser");
+  if (sync.running) return _("Synchronisation…");
+  if (sync.errors.length > 0) return _("Erreur de synchronisation : {errors}", { errors: sync.errors.join(" ; ") });
+  if (sync.last_success) return _("Synchronisé à {time}", { time: timeFmt.format(new Date(sync.last_success)) });
+  return _("Synchroniser");
 });
 const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_reauth.length > 0));
 </script>
@@ -68,23 +69,23 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   <div class="start" data-tauri-drag-region>
     {#if !sidebarOpen}
       <div class="group" data-tauri-drag-region>
-        <button aria-label="Afficher la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
-        <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
+        <button aria-label={_("Afficher la barre latérale")} title={_("Barre latérale")} class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+        <button aria-label={_("Nouvel événement")} title={_("Nouvel événement (N)")} class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
       </div>
     {/if}
     <div class="group nav" data-tauri-drag-region>
-      <button class="today" onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
-        <span class="today-label">Aujourd'hui</span><span class="today-icon"><Icon name="calendar" /></span>
+      <button class="today" onclick={onToday} title={_("Aujourd'hui (T)")} aria-label={_("Aujourd'hui")}>
+        <span class="today-label">{_("Aujourd'hui")}</span><span class="today-icon"><Icon name="calendar" /></span>
       </button>
-      <button aria-label="Période précédente" title="Période précédente (Page précédente)" class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
-      <button aria-label="Période suivante" title="Période suivante (Page suivante)" class="icon-only" onclick={onNext}><Icon name="next" /></button>
+      <button aria-label={_("Période précédente")} title={_("Période précédente (Page précédente)")} class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
+      <button aria-label={_("Période suivante")} title={_("Période suivante (Page suivante)")} class="icon-only" onclick={onNext}><Icon name="next" /></button>
     </div>
     {#if !sidebarOpen}
       <div class="title"><DateJump {title} {focus} {onPick} /></div>
     {/if}
   </div>
   <div class="center" data-tauri-drag-region>
-    <div class="switcher" role="radiogroup" aria-label="Vue">
+    <div class="switcher" role="radiogroup" aria-label={pgettext("sélecteur d'affichage", "Vue")}>
       {#each views as v (v.kind)}
         <button
           role="radio"
@@ -102,16 +103,16 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     </div>
   </div>
   <div class="end" class:demo data-tauri-drag-region>
-    {#if demo}<span class="badge" title="Hors de Tauri : données fictives">Démo</span>{/if}
+    {#if demo}<span class="badge" title={_("Hors de Tauri : données fictives")}>{_("Démo")}</span>{/if}
     <label class="search">
       <Icon name="search" size={15} />
       <input
         id="search"
         class="entry"
         type="search"
-        placeholder="Rechercher"
-        aria-label="Rechercher un événement"
-        title="Rechercher (Ctrl+F)"
+        placeholder={_("Rechercher")}
+        aria-label={_("Rechercher un événement")}
+        title={_("Rechercher (Ctrl+F)")}
         autocomplete="off"
         spellcheck="false"
         value={query}

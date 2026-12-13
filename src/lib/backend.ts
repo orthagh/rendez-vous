@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { endDate, startDate } from "./dates";
 import { demoAccounts, demoCalendars, demoEvents } from "./demo";
+import { _ } from "./i18n";
 import type { Account, CalEvent, Calendar, EventInput, GoogleSetup, SyncStatus } from "./types";
 
 export interface Backend {
@@ -41,6 +42,8 @@ export interface Backend {
   onUpdateReady(cb: (version: string) => void): Promise<() => void>;
   /** Téléchargement en cours : progression entre 0 et 1, null si inconnue. */
   onUpdateProgress(cb: (version: string, progress: number | null) => void): Promise<() => void>;
+  /** Langue des textes produits côté Rust (notifications). */
+  setLanguage(lang: string): Promise<void>;
 }
 
 /** Seuls les liens web sont ouverts : pas de `file:`, `javascript:`… */
@@ -54,7 +57,7 @@ export function isSafeExternal(url: string): boolean {
 }
 
 function assertSafe(url: string): void {
-  if (!isSafeExternal(url)) throw new Error(`Lien refusé : ${url}`);
+  if (!isSafeExternal(url)) throw new Error(_("Lien refusé : {url}", { url }));
 }
 
 const tauriBackend: Backend = {
@@ -82,6 +85,7 @@ const tauriBackend: Backend = {
   onDataChanged: (cb) => listen("data-changed", () => cb()),
   onReminderOpen: (cb) => listen<string>("reminder-open", (e) => cb(e.payload)),
   pendingUpdate: () => invoke<string | null>("pending_update"),
+  setLanguage: (lang) => invoke<void>("set_language", { lang }),
   installUpdate: () => invoke<void>("install_update"),
   onUpdateReady: (cb) => listen<{ version: string }>("update-ready", (e) => cb(e.payload.version)),
   onUpdateProgress: (cb) =>
@@ -129,7 +133,7 @@ function demoBackend(): Backend {
     googleSetup: async () => ({ configured: true, client_file: "(démo)" }),
     openConfigDir: async () => {},
     addGoogleAccount: async () => {
-      throw new Error("Connexion indisponible en mode démo.");
+      throw new Error(_("Connexion indisponible en mode démo."));
     },
     cancelLogin: async () => {},
     removeAccount: async (id) => {
@@ -174,6 +178,7 @@ function demoBackend(): Backend {
     // « ?update=download » : la simuler en cours de téléchargement.
     pendingUpdate: async () => (demoUpdate === "ready" ? "9.9.9" : null),
     installUpdate: async () => {},
+    setLanguage: async () => {},
     onUpdateReady: async (cb) => {
       readyListeners.push(cb);
       return () => {};

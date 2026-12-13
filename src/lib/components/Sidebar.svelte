@@ -1,5 +1,6 @@
 <script lang="ts">
 import { addDays, type DayKey, dayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
+import { _, locale, pgettext } from "../i18n";
 import type { Account, CalEvent, Calendar } from "../types";
 import type { DayWeather } from "../weather";
 import Icon from "./Icon.svelte";
@@ -50,7 +51,7 @@ const {
   weather,
 }: Props = $props();
 
-const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
 
 const soon = $derived(
   upcoming
@@ -69,7 +70,7 @@ const soonByDay = $derived.by(() => {
     const last = out.at(-1);
     if (last?.key === key) last.events.push(e);
     else {
-      const label = key === today ? "Aujourd'hui" : key === tomorrow ? "Demain" : dayFmt.format(startDate(e));
+      const label = key === today ? _("Aujourd'hui") : key === tomorrow ? _("Demain") : dayFmt.format(startDate(e));
       out.push({ key, label, events: [e] });
     }
   }
@@ -82,7 +83,7 @@ const groups = $derived(
     account,
     calendars: calendars
       .filter((c) => c.account_id === account.id)
-      .toSorted((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name, "fr")),
+      .toSorted((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name, locale)),
   })),
 );
 
@@ -100,10 +101,10 @@ function toggleSection(id: string) {
 
 <aside>
   <div class="top" data-tauri-drag-region>
-    <button aria-label="Masquer la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+    <button aria-label={_("Masquer la barre latérale")} title={_("Barre latérale")} class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
     <span class="app" data-tauri-drag-region>Rendez-vous</span>
-    <button aria-label="Préférences" title="Préférences (Ctrl+,)" class="icon-only" onclick={onPreferences}><Icon name="preferences" /></button>
-    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
+    <button aria-label={_("Préférences")} title={_("Préférences (Ctrl+,)")} class="icon-only" onclick={onPreferences}><Icon name="preferences" /></button>
+    <button aria-label={_("Nouvel événement")} title={_("Nouvel événement (N)")} class="icon-only suggested" onclick={onNew}><Icon name="add" /></button>
   </div>
 
   <div class="content">
@@ -112,13 +113,13 @@ function toggleSection(id: string) {
   <section>
     <h2>
       <button class="section" aria-expanded={!collapsed.has("upcoming")} onclick={() => toggleSection("upcoming")}>
-        <span class="caret"><Icon name="chevron-down" size={12} /></span>À venir
+        <span class="caret"><Icon name="chevron-down" size={12} /></span>{_("À venir")}
       </button>
     </h2>
     {#if collapsed.has("upcoming")}
       <!-- replié -->
     {:else if soon.length === 0}
-      <p class="empty">Rien dans les 7 prochains jours.</p>
+      <p class="empty">{_("Rien dans les 7 prochains jours.")}</p>
     {:else}
       {#each soonByDay as day (day.key)}
         <h3 class="day">
@@ -131,12 +132,14 @@ function toggleSection(id: string) {
               <button
                 onclick={() => onSelect(e)}
                 style:--cal-color={colorOf.get(e.calendar_id) ?? "var(--accent)"}
-                aria-label="{e.title || '(Sans titre)'}, {day.label}{isAllDay(e) ? '' : ` à ${formatStart(e)}`}"
+                aria-label={isAllDay(e)
+                  ? _("{title}, {day}", { title: e.title || _("(Sans titre)"), day: day.label })
+                  : _("{title}, {day} à {time}", { title: e.title || _("(Sans titre)"), day: day.label, time: formatStart(e) })}
               >
-                <span class="time">{isAllDay(e) ? "Journée" : formatStart(e)}</span>
+                <span class="time">{isAllDay(e) ? pgettext("événement sur toute la journée", "Journée") : formatStart(e)}</span>
                 <span class="bar" aria-hidden="true"></span>
-                <span class="title">{e.title || "(Sans titre)"}</span>
-                {#if e.conference}<span class="cam" title="Visio"><Icon name="video" size={13} /></span>{/if}
+                <span class="title">{e.title || _("(Sans titre)")}</span>
+                {#if e.conference}<span class="cam" title={_("Visio")}><Icon name="video" size={13} /></span>{/if}
               </button>
             </li>
           {/each}
@@ -147,12 +150,12 @@ function toggleSection(id: string) {
 
   <h2>
     <button class="section" aria-expanded={!collapsed.has("calendars")} onclick={() => toggleSection("calendars")}>
-      <span class="caret"><Icon name="chevron-down" size={12} /></span>Agendas
+      <span class="caret"><Icon name="chevron-down" size={12} /></span>{_("Agendas")}
     </button>
   </h2>
 
   {#each collapsed.has("calendars") ? [] : groups as { account, calendars: list } (account.id)}
-    <section aria-label="Agendas de {account.email}">
+    <section aria-label={_("Agendas de {email}", { email: account.email })}>
       <div class="account">
         <h2 title={account.email}>
           <button class="section account-name" aria-expanded={!collapsed.has(account.id)} onclick={() => toggleSection(account.id)}>
@@ -162,8 +165,8 @@ function toggleSection(id: string) {
       </div>
       {#if account.needs_reauth}
         <p class="warn">
-          Accès expiré.
-          <button class="link" disabled={loginPending} onclick={onAddAccount}>Reconnecter</button>
+          {_("Accès expiré.")}
+          <button class="link" disabled={loginPending} onclick={onAddAccount}>{_("Reconnecter")}</button>
         </p>
       {/if}
       <ul class="calendars" hidden={collapsed.has(account.id)}>

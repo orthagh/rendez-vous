@@ -214,9 +214,11 @@ test("affiche la météo des jours à venir et laisse choisir la ville dans les 
   // Autocomplétion : suggestions dès 2 lettres, choix au clavier.
   const city = prefs.getByRole("combobox", { name: "Ville pour la météo" });
   await city.fill("Sai");
-  await expect(prefs.getByRole("option")).toHaveCount(2);
+  await expect(prefs.getByRole("listbox", { name: "Villes proposées" }).getByRole("option")).toHaveCount(2);
   await city.press("ArrowDown");
-  await expect(prefs.getByRole("option", { name: /Saint-Martin/ })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    prefs.getByRole("listbox", { name: "Villes proposées" }).getByRole("option", { name: /Saint-Martin/ }),
+  ).toHaveAttribute("aria-selected", "true");
   await city.press("Enter");
   await expect(prefs.getByText("Saint-Martin", { exact: true })).toBeVisible();
   await expect(prefs.getByText("Gers, Occitanie, France")).toBeVisible();
@@ -320,7 +322,7 @@ test("en vue mois, le mini-calendrier ne met en avant qu'une semaine", async ({ 
 test("« +n autres » montre la journée dans une bulle", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "narrow", "pastilles seules en fenêtre étroite");
   await page.keyboard.press("m");
-  const more = page.getByRole("button", { name: /^\+\d+ autres$/ }).first();
+  const more = page.getByRole("button", { name: /^\+\d+ autres?$/ }).first();
   await more.click();
   const pop = page.locator(".day-popover:popover-open");
   await expect(pop).toBeVisible();
@@ -348,4 +350,26 @@ test("montre la progression du téléchargement de la mise à jour", async ({ pa
   // Fin du téléchargement : la barre laisse place à « Redémarrer ».
   await expect(banner.getByRole("button", { name: "Redémarrer" })).toBeVisible();
   await expect(banner.getByRole("progressbar")).toHaveCount(0);
+});
+
+test("change de langue dans les préférences", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "narrow", "libellés courts en fenêtre étroite");
+  await page.keyboard.press("Control+,");
+  await page.getByRole("combobox", { name: "Langue" }).selectOption("en");
+  // L'interface se recharge en anglais, préférences rouvertes.
+  const prefs = page.getByRole("dialog", { name: "Preferences" });
+  await expect(prefs).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await prefs.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Week" })).toBeVisible();
+  // Raccourci de la vue semaine en anglais : W.
+  await page.keyboard.press("w");
+  await expect(page.getByRole("grid", { name: "Week view" })).toBeVisible();
+
+  await page.keyboard.press("Control+,");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("pt_BR");
+  await expect(page.getByRole("dialog", { name: "Preferências" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Idioma" }).selectOption("system");
+  await expect(page.getByRole("dialog", { name: "Préférences" })).toBeVisible();
 });

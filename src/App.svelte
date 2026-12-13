@@ -29,6 +29,7 @@ import {
 } from "./lib/dates";
 import { keepDayIcon } from "./lib/dayIcon";
 import { type EventForm, formFromEvent, formToInput, newForm, nextHalfHour } from "./lib/editor";
+import { _, lang, locale, ngettext, pgettext } from "./lib/i18n";
 import { descriptionHtml } from "./lib/sanitize";
 import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib/types";
 import {
@@ -63,7 +64,9 @@ const LAST_CALENDAR_KEY = "rendez-vous.last-calendar";
 let sync = $state<SyncStatus | null>(null);
 let setup = $state<GoogleSetup | null>(null);
 let loginPending = $state(false);
-let preferencesOpen = $state(false);
+// Rouvertes après un changement de langue (l'interface vient d'être rechargée).
+let preferencesOpen = $state(sessionStorage.getItem("rendez-vous.reopen-preferences") === "1");
+sessionStorage.removeItem("rendez-vous.reopen-preferences");
 let loaded = $state(false);
 /** En dessous, la barre latérale passe en surimpression et se masque seule. */
 const NARROW = "(max-width: 800px)";
@@ -242,6 +245,7 @@ let updateLater = $state<string | null>(null);
 
 onMount(() => {
   loadAccounts().catch((e) => (error = String(e)));
+  backend.setLanguage(lang);
   backend.pendingUpdate().then((v) => {
     if (v) update = { version: v, progress: 1, ready: true };
   });
@@ -334,7 +338,7 @@ function defaultCalendarId(): string {
 /** Nouvel événement ; `end` vient d'un créneau tracé à la souris. */
 function newEvent(start: Date = nextHalfHour(), end?: Date) {
   if (writable.length === 0) {
-    error = "Aucun agenda modifiable : connecte un compte Google.";
+    error = _("Aucun agenda modifiable : connecte un compte Google.");
     return;
   }
   selected = null;
@@ -395,7 +399,14 @@ function select(e: CalEvent) {
   if (narrow) sidebarOpen = false;
 }
 
-const VIEW_KEYS: Record<string, ViewKind> = { j: "day", s: "week", m: "month", r: "quarter", a: "year" };
+// Touches des vues, traduites comme les raccourcis affichés dans l'en-tête.
+const VIEW_KEYS: Record<string, ViewKind> = {
+  [pgettext("raccourci de vue", "J").toLowerCase()]: "day",
+  [pgettext("raccourci de vue", "S").toLowerCase()]: "week",
+  [pgettext("raccourci de vue", "M").toLowerCase()]: "month",
+  [pgettext("raccourci de vue", "R").toLowerCase()]: "quarter",
+  [pgettext("raccourci de vue", "A").toLowerCase()]: "year",
+};
 
 function focusSearch(e: KeyboardEvent) {
   e.preventDefault();
@@ -459,7 +470,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {weather}
     />
     {#if narrow}
-      <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
+      <button class="scrim" aria-label={_("Fermer la barre latérale")} onclick={() => (sidebarOpen = false)}></button>
     {/if}
   {/if}
   <div class="content">
@@ -488,7 +499,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {#if error}
         <p role="alert" class="error">
           {error}
-          <button class="icon-only" aria-label="Masquer l'erreur" onclick={() => (error = null)}><Icon name="close" /></button>
+          <button class="icon-only" aria-label={_("Masquer l'erreur")} onclick={() => (error = null)}><Icon name="close" /></button>
         </p>
       {/if}
       {#if showWelcome}

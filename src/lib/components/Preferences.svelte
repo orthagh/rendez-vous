@@ -1,4 +1,5 @@
 <script lang="ts">
+import { _, LANGS, type LangPref, pgettext, savedLangPref, saveLangPref } from "../i18n";
 import { ACCENTS, type Accent, applyAccent, applyTheme, savedAccent, savedTheme, type Theme } from "../theme";
 import type { Account, GoogleSetup } from "../types";
 import type { PlaceSuggestion, TempUnit, WeatherPlace } from "../weather";
@@ -47,11 +48,17 @@ $effect(() => {
 
 let theme = $state<Theme>(savedTheme());
 let accent = $state<Accent>(savedAccent());
+const langPref = savedLangPref();
 const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "Automatique" },
-  { value: "light", label: "Clair" },
-  { value: "dark", label: "Sombre" },
+  { value: "system", label: pgettext("thème", "Automatique") },
+  { value: "light", label: pgettext("thème", "Clair") },
+  { value: "dark", label: pgettext("thème", "Sombre") },
 ];
+
+// Phrase entière à traduire ; le chemin s'insère dans une balise <code>.
+const [clientHintBefore = "", clientHintAfter = ""] = _(
+  "Dépose le fichier client OAuth sous {path} (voir docs/GOOGLE.md).",
+).split("{path}");
 
 /** Compte dont on attend la confirmation de retrait. */
 let confirmRemove = $state<string | null>(null);
@@ -117,12 +124,12 @@ function onCityKey(e: KeyboardEvent) {
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <dialog bind:this={dialog} onclose={onClose} aria-labelledby="prefs-title" tabindex="-1">
   <header>
-    <h2 id="prefs-title">Préférences</h2>
-    <button class="icon-only" aria-label="Fermer" onclick={() => dialog?.close()}><Icon name="close" /></button>
+    <h2 id="prefs-title">{_("Préférences")}</h2>
+    <button class="icon-only" aria-label={_("Fermer")} onclick={() => dialog?.close()}><Icon name="close" /></button>
   </header>
 
   <section aria-labelledby="prefs-theme">
-    <h3 id="prefs-theme">Apparence</h3>
+    <h3 id="prefs-theme">{_("Apparence")}</h3>
     <div class="segmented" role="radiogroup" aria-labelledby="prefs-theme">
       {#each THEMES as t (t.value)}
         <button
@@ -137,7 +144,7 @@ function onCityKey(e: KeyboardEvent) {
         </button>
       {/each}
     </div>
-    <div class="accents" role="radiogroup" aria-label="Couleur d'accent">
+    <div class="accents" role="radiogroup" aria-label={_("Couleur d'accent")}>
       {#each ACCENTS as a (a.value)}
         <button
           role="radio"
@@ -154,8 +161,28 @@ function onCityKey(e: KeyboardEvent) {
     </div>
   </section>
 
+  <section aria-labelledby="prefs-lang">
+    <h3 id="prefs-lang">{_("Langue")}</h3>
+    <select
+      class="entry lang"
+      aria-labelledby="prefs-lang"
+      value={langPref}
+      onchange={(e) => {
+        saveLangPref(e.currentTarget.value as LangPref);
+        // L'interface se recharge dans la nouvelle langue, préférences ouvertes.
+        sessionStorage.setItem("rendez-vous.reopen-preferences", "1");
+        location.reload();
+      }}
+    >
+      <option value="system">{_("Langue du système")}</option>
+      {#each LANGS as l (l.value)}
+        <option value={l.value}>{l.label}</option>
+      {/each}
+    </select>
+  </section>
+
   <section aria-labelledby="prefs-accounts">
-    <h3 id="prefs-accounts">Comptes</h3>
+    <h3 id="prefs-accounts">{_("Comptes")}</h3>
     <ul class="box">
       {#each accounts as account (account.id)}
         <li>
@@ -163,7 +190,7 @@ function onCityKey(e: KeyboardEvent) {
           <span class="text">
             <span class="primary">{account.label}</span>
             {#if account.needs_reauth}
-              <span class="secondary warn">Accès expiré</span>
+              <span class="secondary warn">{_("Accès expiré")}</span>
             {:else if account.label !== account.email}
               <span class="secondary">{account.email}</span>
             {:else}
@@ -171,16 +198,16 @@ function onCityKey(e: KeyboardEvent) {
             {/if}
           </span>
           {#if account.needs_reauth}
-            <button disabled={loginPending} onclick={onAddAccount}>Reconnecter</button>
+            <button disabled={loginPending} onclick={onAddAccount}>{_("Reconnecter")}</button>
           {/if}
           {#if confirmRemove === account.id}
-            <button class="danger" onclick={() => onRemoveAccount(account.id)}>Retirer</button>
-            <button onclick={() => (confirmRemove = null)}>Annuler</button>
+            <button class="danger" onclick={() => onRemoveAccount(account.id)}>{_("Retirer")}</button>
+            <button onclick={() => (confirmRemove = null)}>{_("Annuler")}</button>
           {:else}
             <button
               class="icon-only"
-              aria-label="Retirer le compte {account.email}"
-              title="Retirer le compte"
+              aria-label={_("Retirer le compte {email}", { email: account.email })}
+              title={_("Retirer le compte")}
               onclick={() => (confirmRemove = account.id)}
             >
               <Icon name="trash" />
@@ -191,35 +218,35 @@ function onCityKey(e: KeyboardEvent) {
       <li class="add">
         {#if setup && !setup.configured}
           <span class="text">
-            <span class="primary">Client Google non configuré</span>
-            <span class="secondary">Dépose le fichier client OAuth sous <code>{setup.client_file}</code> (voir docs/GOOGLE.md).</span>
+            <span class="primary">{_("Client Google non configuré")}</span>
+            <span class="secondary">{clientHintBefore}<code>{setup.client_file}</code>{clientHintAfter}</span>
           </span>
-          <button onclick={onOpenConfigDir}>Ouvrir le dossier</button>
+          <button onclick={onOpenConfigDir}>{_("Ouvrir le dossier")}</button>
         {:else if loginPending}
-          <span class="text"><span class="primary">Termine la connexion dans ton navigateur…</span></span>
-          <button onclick={onCancelLogin}>Annuler</button>
+          <span class="text"><span class="primary">{_("Termine la connexion dans ton navigateur…")}</span></span>
+          <button onclick={onCancelLogin}>{_("Annuler")}</button>
         {:else}
-          <button class="row-button" onclick={onAddAccount}><Icon name="add" />Ajouter un compte Google</button>
+          <button class="row-button" onclick={onAddAccount}><Icon name="add" />{_("Ajouter un compte Google")}</button>
         {/if}
       </li>
     </ul>
   </section>
 
   <section aria-labelledby="prefs-weather">
-    <h3 id="prefs-weather">Météo</h3>
+    <h3 id="prefs-weather">{_("Météo")}</h3>
     <ul class="box">
       {#if weatherPlace}
         <li>
           <span class="avatar" aria-hidden="true"><Icon name="pin" /></span>
           <span class="text">
             <span class="primary">{weatherPlace.name}</span>
-            <span class="secondary">{weatherPlace.detail ?? "Prévisions sur 16 jours"}</span>
+            <span class="secondary">{weatherPlace.detail ?? _("Prévisions sur 16 jours")}</span>
           </span>
-          <button onclick={() => onWeatherPlace(null)}>Ne plus afficher</button>
+          <button onclick={() => onWeatherPlace(null)}>{_("Ne plus afficher")}</button>
         </li>
       {/if}
       <li>
-        <span class="text"><span class="primary" id="prefs-unit">Unité</span></span>
+        <span class="text"><span class="primary" id="prefs-unit">{_("Unité")}</span></span>
         <div class="units" role="radiogroup" aria-labelledby="prefs-unit">
           <button role="radio" aria-checked={tempUnit === "c"} aria-label="Celsius" onclick={() => onTempUnit("c")}>°C</button>
           <button role="radio" aria-checked={tempUnit === "f"} aria-label="Fahrenheit" onclick={() => onTempUnit("f")}>°F</button>
@@ -229,8 +256,8 @@ function onCityKey(e: KeyboardEvent) {
         <input
           class="entry"
           bind:value={city}
-          placeholder={weatherPlace ? "Changer de ville ou de village…" : "Ville ou village, ex. Lyon"}
-          aria-label="Ville pour la météo"
+          placeholder={weatherPlace ? _("Changer de ville ou de village…") : _("Ville ou village, ex. Lyon")}
+          aria-label={_("Ville pour la météo")}
           role="combobox"
           autocomplete="off"
           spellcheck="false"
@@ -241,7 +268,7 @@ function onCityKey(e: KeyboardEvent) {
           onkeydown={onCityKey}
         />
         {#if suggestions?.length}
-          <ul id="city-suggestions" class="suggestions" role="listbox" aria-label="Villes proposées">
+          <ul id="city-suggestions" class="suggestions" role="listbox" aria-label={_("Villes proposées")}>
             {#each suggestions as place, i (`${place.latitude},${place.longitude}`)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <li
@@ -259,7 +286,7 @@ function onCityKey(e: KeyboardEvent) {
             {/each}
           </ul>
         {:else if suggestions}
-          <p class="none">Aucune ville trouvée.</p>
+          <p class="none">{_("Aucune ville trouvée.")}</p>
         {/if}
       </li>
     </ul>
@@ -327,6 +354,10 @@ function onCityKey(e: KeyboardEvent) {
   .segmented button[aria-checked="true"] {
     box-shadow: 0 0 0 2px var(--accent-bg);
     color: var(--accent);
+  }
+
+  .lang {
+    width: 100%;
   }
 
   /* °C / °F : petit sélecteur à deux positions. */

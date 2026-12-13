@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventKey, eventsByDay, isAllDay, monthGrid, parseDayKey, startDate } from "../dates";
+import { _, locale, ngettext } from "../i18n";
 import type { CalEvent } from "../types";
 import Icon from "./Icon.svelte";
 
@@ -20,9 +21,13 @@ const { months, events, colorOf, dense, onSelect, onOpenDay, onOpenMonth, onCrea
 
 const MAX_TITLES = 3;
 const MAX_DOTS = 3;
-const initials = ["L", "M", "M", "J", "V", "S", "D"];
-const monthFmt = new Intl.DateTimeFormat("fr-FR", { month: "long" });
-const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+// Initiales des jours, du lundi (30 novembre 2026) au dimanche.
+const initials = Array.from({ length: 7 }, (_, i) =>
+  new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(2026, 10, 30 + i)),
+);
+const monthFmt = new Intl.DateTimeFormat(locale, { month: "long" });
+const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+const timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 const todayKey = dayKey(new Date());
 
 const grids = $derived(
@@ -30,6 +35,7 @@ const grids = $derived(
     ...m,
     days: monthGrid(m.year, m.month),
     name: monthFmt.format(new Date(m.year, m.month - 1, 1)),
+    label: monthYearFmt.format(new Date(m.year, m.month - 1, 1)),
   })),
 );
 const shown = $derived(events.filter((e) => e.status !== "cancelled" && e.kind !== "working_location"));
@@ -45,13 +51,13 @@ function createOn(e: MouseEvent, key: DayKey) {
 }
 </script>
 
-<div class="months" class:dense aria-label={dense ? "Vue de l'année" : "Vue du trimestre"}>
+<div class="months" class:dense aria-label={dense ? _("Vue de l'année") : _("Vue du trimestre")}>
   {#each grids as g (`${g.year}-${g.month}`)}
     <section class="month">
       <h2>
-        <button onclick={() => onOpenMonth(new Date(g.year, g.month - 1, 1))} title="Afficher le mois">{g.name}</button>
+        <button onclick={() => onOpenMonth(new Date(g.year, g.month - 1, 1))} title={_("Afficher le mois")}>{g.name}</button>
       </h2>
-      <div class="grid" role="grid" aria-label="{g.name} {g.year}">
+      <div class="grid" role="grid" aria-label={g.label}>
         {#each initials as initial, i (i)}
           <span class="initial" aria-hidden="true">{initial}</span>
         {/each}
@@ -65,7 +71,11 @@ function createOn(e: MouseEvent, key: DayKey) {
               class:other
               class:today={key === todayKey}
               class:weekend={date.getDay() === 0 || date.getDay() === 6}
-              aria-label="{date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}{list.length ? `, ${list.length} événement${list.length > 1 ? 's' : ''}` : ''}"
+              aria-label={list.length
+                ? ngettext("{date}, {n} événement", "{date}, {n} événements", list.length, {
+                    date: date.toLocaleDateString(locale, { dateStyle: "full" }),
+                  })
+                : date.toLocaleDateString(locale, { dateStyle: "full" })}
               onclick={() => onOpenDay(key)}
             >
               <span class="n">{date.getDate()}</span>
@@ -86,7 +96,7 @@ function createOn(e: MouseEvent, key: DayKey) {
               tabindex="-1"
               onclick={(e) => createOn(e, key)}
             >
-              <button class="n" onclick={() => onOpenDay(key)} aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}">
+              <button class="n" onclick={() => onOpenDay(key)} aria-label={_("Afficher le {date}", { date: date.toLocaleDateString(locale, { dateStyle: "full" }) })}>
                 {date.getDate()}
               </button>
               {#if !other}
@@ -98,7 +108,7 @@ function createOn(e: MouseEvent, key: DayKey) {
                     title="{isAllDay(event) ? '' : `${timeFmt.format(startDate(event))} `}{event.title}"
                     onclick={() => onSelect(event)}
                   >
-                    {#if event.conference}<span class="cam"><Icon name="video" size={11} /></span>{/if}{event.title || "(Sans titre)"}
+                    {#if event.conference}<span class="cam"><Icon name="video" size={11} /></span>{/if}{event.title || _("(Sans titre)")}
                   </button>
                 {/each}
                 {#if list.length > MAX_TITLES}

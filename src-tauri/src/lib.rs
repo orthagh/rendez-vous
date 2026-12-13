@@ -17,6 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
 mod editing;
+mod lang;
 mod reminders;
 mod secrets;
 mod sync;
@@ -409,6 +410,7 @@ pub fn run() {
             editing::create_event,
             editing::update_event,
             editing::delete_event,
+            lang::set_language,
             #[cfg(desktop)]
             updates::pending_update,
             #[cfg(desktop)]

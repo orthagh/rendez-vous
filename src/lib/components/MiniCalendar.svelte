@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, monthGrid, parseDayKey } from "../dates";
+import { _, locale, pgettext } from "../i18n";
 import DateJump from "./DateJump.svelte";
 import Icon from "./Icon.svelte";
 
@@ -31,9 +32,17 @@ const days = $derived(monthGrid(shown.year, shown.month));
 const todayKey = dayKey(new Date());
 const focusKey = $derived(dayKey(focus));
 const title = $derived(
-  new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(shown.year, shown.month - 1, 1)),
+  new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(shown.year, shown.month - 1, 1)),
 );
-const initials = ["L", "M", "M", "J", "V", "S", "D"];
+const initials = [
+  pgettext("initiale de lundi", "L"),
+  pgettext("initiale de mardi", "M"),
+  pgettext("initiale de mercredi", "M"),
+  pgettext("initiale de jeudi", "J"),
+  pgettext("initiale de vendredi", "V"),
+  pgettext("initiale de samedi", "S"),
+  pgettext("initiale de dimanche", "D"),
+];
 
 function shift(delta: number) {
   const d = new Date(shown.year, shown.month - 1 + delta, 1);
@@ -41,11 +50,11 @@ function shift(delta: number) {
 }
 </script>
 
-<div class="mini" aria-label="Mini-calendrier">
+<div class="mini" aria-label={_("Mini-calendrier")}>
   <div class="nav">
-    <button aria-label="Mois précédent (mini-calendrier)" class="icon-only" onclick={() => shift(-1)}><Icon name="previous" /></button>
+    <button aria-label={_("Mois précédent (mini-calendrier)")} class="icon-only" onclick={() => shift(-1)}><Icon name="previous" /></button>
     <DateJump {title} {focus} {onPick} size="compact" />
-    <button aria-label="Mois suivant (mini-calendrier)" class="icon-only" onclick={() => shift(1)}><Icon name="next" /></button>
+    <button aria-label={_("Mois suivant (mini-calendrier)")} class="icon-only" onclick={() => shift(1)}><Icon name="next" /></button>
   </div>
   <div class="grid">
     {#each initials as initial, i (i)}
@@ -63,7 +72,7 @@ function shift(delta: number) {
         class:band-end={visible.has(key) && !(next && visible.has(next))}
         class:today={key === todayKey}
         class:focus={key === focusKey}
-        aria-label={date.toLocaleDateString("fr-FR", { dateStyle: "full" })}
+        aria-label={date.toLocaleDateString(locale, { dateStyle: "full" })}
         aria-current={key === todayKey ? "date" : undefined}
         onclick={() => onPick(date)}
       >

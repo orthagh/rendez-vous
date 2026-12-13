@@ -1,4 +1,5 @@
 import { type DayKey, eventDays, parseDayKey } from "./dates";
+import { locale } from "./i18n";
 import type { CalEvent } from "./types";
 
 /** Morceau d'un événement sur une ligne de jours (une semaine). */
@@ -63,7 +64,7 @@ export function spanBars(events: CalEvent[], days: DayKey[], rowLength = days.le
   });
 }
 
-const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+const dateFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
 
 /** Jours couverts, en clair : « 17 décembre », « 17 – 19 décembre ». */
 export function spanDates(event: CalEvent): string {

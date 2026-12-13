@@ -2,6 +2,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onMount } from "svelte";
+import { _ } from "../i18n";
 
 // Boutons réduire / agrandir / fermer de la barre de titre intégrée, dessinés
 // comme ceux de Windows 11 (46 px de large, fermer en rouge au survol).
@@ -21,12 +22,12 @@ onMount(() => {
 
 {#if win}
   <div class="controls">
-    <button aria-label="Réduire" title="Réduire" onclick={() => win.minimize()}>
+    <button aria-label={_("Réduire")} title={_("Réduire")} onclick={() => win.minimize()}>
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
     </button>
     <button
-      aria-label={maximized ? "Restaurer" : "Agrandir"}
-      title={maximized ? "Restaurer" : "Agrandir"}
+      aria-label={maximized ? _("Restaurer") : _("Agrandir")}
+      title={maximized ? _("Restaurer") : _("Agrandir")}
       onclick={() => win.toggleMaximize()}
     >
       {#if maximized}
@@ -37,7 +38,7 @@ onMount(() => {
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.5" /></svg>
       {/if}
     </button>
-    <button class="close" aria-label="Fermer" title="Fermer" onclick={() => win.close()}>
+    <button class="close" aria-label={_("Fermer")} title={_("Fermer")} onclick={() => win.close()}>
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m0.5 0.5 9 9M9.5 0.5l-9 9" /></svg>
     </button>
   </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventDays, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
+import { _, locale, ngettext } from "../i18n";
 import { type PlaceRun, placeIcon, placeRuns } from "../places";
 import { type SpanBar, spanBars, spanDates } from "../spans";
 import type { CalEvent } from "../types";
@@ -70,12 +71,12 @@ const slotsOf = $derived.by(() => {
   return out;
 });
 const weekdays = Array.from({ length: 7 }, (_, i) =>
-  new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(new Date(2026, 10, 30 + i)),
+  new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2026, 10, 30 + i)),
 );
 const MAX_VISIBLE = 3;
 </script>
 
-<div class="month" role="grid" aria-label="Vue mensuelle">
+<div class="month" role="grid" aria-label={_("Vue mensuelle")}>
   <div class="weekdays" role="row">
     {#each weekdays as name (name)}
       <div role="columnheader">{name}</div>
@@ -103,7 +104,7 @@ const MAX_VISIBLE = 3;
         tabindex="-1"
         onclick={(e) => createOn(e, key)}
       >
-        <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
+        <button class="day-number" aria-label={_("Afficher le {date}", { date: date.toLocaleDateString(locale, { dateStyle: "full" }) })} onclick={() => onOpenDay(key)}>{date.getDate()}</button>
         <span class="wx-slot"><WeatherBadge weather={weather.get(key)} size={13} /></span>
         {#if placeOf.get(key)}
           {@const p = placeOf.get(key)}
@@ -112,7 +113,7 @@ const MAX_VISIBLE = 3;
               class="place"
               class:first={p.first}
               class:last={p.last}
-              title="Lieu de travail : {p.run.title}"
+              title={_("Lieu de travail : {title}", { title: p.run.title })}
               onclick={() => onSelect(p.run.event)}
             >
               {#if p.first}<Icon name={placeIcon(p.run.title)} size={12} /><span>{p.run.title}</span>{/if}
@@ -129,10 +130,10 @@ const MAX_VISIBLE = 3;
                   class:after={slot.continuesAfter}
                   style:--span={slot.span}
                   style:--cal-color={colorOf.get(slot.event.calendar_id) ?? "var(--accent)"}
-                  title="{slot.event.title || '(Sans titre)'}, {spanDates(slot.event)}"
+                  title={_("{title}, {dates}", { title: slot.event.title || _("(Sans titre)"), dates: spanDates(slot.event) })}
                   onclick={() => onSelect(slot.event)}
                 >
-                  <span class="title">{slot.event.title || "(Sans titre)"}</span>
+                  <span class="title">{slot.event.title || _("(Sans titre)")}</span>
                 </button>
               {:else}
                 <span class="event all-day ghost" aria-hidden="true">&nbsp;</span>
@@ -149,7 +150,7 @@ const MAX_VISIBLE = 3;
               >
                 <span class="dot" aria-hidden="true"></span>
                 {#if !isAllDay(event)}<span class="time">{formatStart(event)}</span>{/if}
-                {#if event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}
+                {#if event.conference}<span class="cam" title={_("Visio")}><Icon name="video" size={12} /></span>{/if}
                 <span class="title">{event.title}</span>
               </button>
             </li>
@@ -157,13 +158,13 @@ const MAX_VISIBLE = 3;
         </ul>
         {#if hidden > 0}
           <!-- « +n autres » : ce qui ne tient pas dans la case, dans une petite bulle. -->
-          <button class="more" popovertarget="more-{key}" style:anchor-name="--more-{key}">+{hidden} autres</button>
+          <button class="more" popovertarget="more-{key}" style:anchor-name="--more-{key}">{ngettext("+{n} autre", "+{n} autres", hidden)}</button>
           <div
             id="more-{key}"
             class="day-popover"
             popover="auto"
             role="dialog"
-            aria-label={date.toLocaleDateString("fr-FR", { dateStyle: "full" })}
+            aria-label={date.toLocaleDateString(locale, { dateStyle: "full" })}
             style:position-anchor="--more-{key}"
           >
             <ul>
@@ -180,8 +181,8 @@ const MAX_VISIBLE = 3;
                   >
                     <span class="dot" aria-hidden="true"></span>
                     {#if !isAllDay(event) && !inBars.has(eventKey(event))}<span class="time">{formatStart(event)}</span>{/if}
-                    {#if event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}
-                    <span class="title">{event.title || "(Sans titre)"}</span>
+                    {#if event.conference}<span class="cam" title={_("Visio")}><Icon name="video" size={12} /></span>{/if}
+                    <span class="title">{event.title || _("(Sans titre)")}</span>
                   </button>
                 </li>
               {/each}

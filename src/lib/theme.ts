@@ -1,5 +1,7 @@
 // Thème de l'interface : celui du système, ou clair / sombre imposé.
 
+import { pgettext } from "./i18n";
+
 export type Theme = "system" | "light" | "dark";
 
 const KEY = "rendez-vous.theme";
@@ -22,15 +24,15 @@ export function applyTheme(theme: Theme): void {
 
 /** Couleurs d'accent de GNOME ; « blue » est celle par défaut. */
 export const ACCENTS = [
-  { value: "blue", label: "Bleu", color: "#3584e4" },
-  { value: "teal", label: "Sarcelle", color: "#2190a4" },
-  { value: "green", label: "Vert", color: "#3a944a" },
-  { value: "yellow", label: "Jaune", color: "#c88800" },
-  { value: "orange", label: "Orange", color: "#ed5b00" },
-  { value: "red", label: "Rouge", color: "#e62d42" },
-  { value: "pink", label: "Rose", color: "#d56199" },
-  { value: "purple", label: "Violet", color: "#9141ac" },
-  { value: "slate", label: "Ardoise", color: "#6f8396" },
+  { value: "blue", label: pgettext("couleur", "Bleu"), color: "#3584e4" },
+  { value: "teal", label: pgettext("couleur", "Sarcelle"), color: "#2190a4" },
+  { value: "green", label: pgettext("couleur", "Vert"), color: "#3a944a" },
+  { value: "yellow", label: pgettext("couleur", "Jaune"), color: "#c88800" },
+  { value: "orange", label: pgettext("couleur", "Orange"), color: "#ed5b00" },
+  { value: "red", label: pgettext("couleur", "Rouge"), color: "#e62d42" },
+  { value: "pink", label: pgettext("couleur", "Rose"), color: "#d56199" },
+  { value: "purple", label: pgettext("couleur", "Violet"), color: "#9141ac" },
+  { value: "slate", label: pgettext("couleur", "Ardoise"), color: "#6f8396" },
 ] as const;
 
 export type Accent = (typeof ACCENTS)[number]["value"];

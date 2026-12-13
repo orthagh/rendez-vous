@@ -1,5 +1,6 @@
 <script lang="ts">
 import { parseDayKey } from "../dates";
+import { _, locale } from "../i18n";
 import type { DayWeather } from "../weather";
 import { weatherTitle } from "../weather";
 import Icon from "./Icon.svelte";
@@ -15,7 +16,7 @@ const { weather, size = 14, temps = "max" }: Props = $props();
 
 // Bulle de détail au clic (popover natif, ancré au badge).
 const id = $props.id();
-const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
 </script>
 
 {#if weather}
@@ -35,7 +36,7 @@ const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric
     class="detail {weather.kind}"
     popover="auto"
     role="dialog"
-    aria-label="Météo du {dayFmt.format(parseDayKey(weather.day))}"
+    aria-label={_("Météo du {date}", { date: dayFmt.format(parseDayKey(weather.day)) })}
     style:position-anchor="--wx-{id}"
   >
     <p class="date">{dayFmt.format(parseDayKey(weather.day))}</p>
@@ -49,17 +50,17 @@ const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric
     {#if weather.rainChance !== undefined || weather.rain || weather.wind !== undefined || weather.sunrise}
       <dl>
         {#if weather.rainChance !== undefined || weather.rain}
-          <dt><Icon name="wx-rain" size={13} /> Pluie</dt>
+          <dt><Icon name="wx-rain" size={13} /> {_("Pluie")}</dt>
           <dd>
-            {#if weather.rainChance !== undefined}{weather.rainChance} %{/if}{#if weather.rain}{weather.rainChance !== undefined ? " · " : ""}{weather.rain.toLocaleString("fr-FR")} mm{/if}
+            {#if weather.rainChance !== undefined}{weather.rainChance} %{/if}{#if weather.rain}{weather.rainChance !== undefined ? " · " : ""}{weather.rain.toLocaleString(locale)} mm{/if}
           </dd>
         {/if}
         {#if weather.wind !== undefined}
-          <dt><Icon name="wx-wind" size={13} /> Vent</dt>
+          <dt><Icon name="wx-wind" size={13} /> {_("Vent")}</dt>
           <dd>{weather.wind} km/h</dd>
         {/if}
         {#if weather.sunrise && weather.sunset}
-          <dt class="sunrow"><Icon name="wx-sun" size={13} /> Soleil</dt>
+          <dt class="sunrow"><Icon name="wx-sun" size={13} /> {_("Soleil")}</dt>
           <dd>{weather.sunrise} – {weather.sunset}</dd>
         {/if}
       </dl>

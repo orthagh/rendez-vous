@@ -1,5 +1,6 @@
 <script lang="ts">
 import { dayKey, eventKey, formatRange, parseDayKey, startDate } from "../dates";
+import { _, locale } from "../i18n";
 import type { CalEvent } from "../types";
 import Icon from "./Icon.svelte";
 
@@ -14,7 +15,7 @@ interface Props {
 const { query, results, colorOf, onSelect }: Props = $props();
 
 const todayKey = dayKey(new Date());
-const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 /** Groupes par jour : à venir (du plus proche au plus lointain), puis passés (du plus récent au plus ancien). */
 const sections = $derived.by(() => {
@@ -30,20 +31,23 @@ const sections = $derived.by(() => {
   };
   const byStart = (a: CalEvent, b: CalEvent) => startDate(a).getTime() - startDate(b).getTime();
   return [
-    { title: "À venir", days: group(list.filter((e) => startDate(e).getTime() >= now - 3_600_000).toSorted(byStart)) },
     {
-      title: "Passés",
+      title: _("À venir"),
+      days: group(list.filter((e) => startDate(e).getTime() >= now - 3_600_000).toSorted(byStart)),
+    },
+    {
+      title: _("Passés"),
       days: group(list.filter((e) => startDate(e).getTime() < now - 3_600_000).toSorted((a, b) => byStart(b, a))),
     },
   ].filter((s) => s.days.length > 0);
 });
 </script>
 
-<div class="results" aria-label="Résultats de recherche">
+<div class="results" aria-label={_("Résultats de recherche")}>
   {#if results === null}
-    <p class="empty">Recherche…</p>
+    <p class="empty">{_("Recherche…")}</p>
   {:else if sections.length === 0}
-    <p class="empty">Aucun événement ne correspond à « {query} ».</p>
+    <p class="empty">{_("Aucun événement ne correspond à « {query} ».", { query })}</p>
   {/if}
   {#each sections as section (section.title)}
     <h2>{section.title}</h2>
@@ -57,10 +61,10 @@ const sections = $derived.by(() => {
                 <span class="time">{formatRange(event)}</span>
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">
-                  <span class="title">{event.title || "(Sans titre)"}</span>
+                  <span class="title">{event.title || _("(Sans titre)")}</span>
                   {#if event.location}<span class="where">{event.location}</span>{/if}
                 </span>
-                {#if event.conference}<span class="visio" title="Visio"><Icon name="video" size={14} /></span>{/if}
+                {#if event.conference}<span class="visio" title={_("Visio")}><Icon name="video" size={14} /></span>{/if}
               </button>
             </li>
           {/each}

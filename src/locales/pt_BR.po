@@ -1,0 +1,811 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Rendez-vous\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/App.svelte:341
+msgid "Aucun agenda modifiable : connecte un compte Google."
+msgstr "Nenhuma agenda editável: conecte uma conta Google."
+
+#: src/App.svelte:404 src/lib/components/HeaderBar.svelte:49
+msgctxt "raccourci de vue"
+msgid "J"
+msgstr "D"
+
+#: src/App.svelte:405 src/lib/components/HeaderBar.svelte:50
+msgctxt "raccourci de vue"
+msgid "S"
+msgstr "S"
+
+#: src/App.svelte:406 src/lib/components/HeaderBar.svelte:51
+msgctxt "raccourci de vue"
+msgid "M"
+msgstr "M"
+
+#: src/App.svelte:407 src/lib/components/HeaderBar.svelte:52
+msgctxt "raccourci de vue"
+msgid "R"
+msgstr "R"
+
+#: src/App.svelte:408 src/lib/components/HeaderBar.svelte:53
+msgctxt "raccourci de vue"
+msgid "A"
+msgstr "A"
+
+#: src/App.svelte:473
+msgid "Fermer la barre latérale"
+msgstr "Fechar barra lateral"
+
+#: src/App.svelte:502
+msgid "Masquer l'erreur"
+msgstr "Ocultar erro"
+
+#: src/lib/backend.ts:60
+msgid "Lien refusé : {url}"
+msgstr "Link recusado: {url}"
+
+#: src/lib/backend.ts:136
+msgid "Connexion indisponible en mode démo."
+msgstr "Login indisponível no modo de demonstração."
+
+#: src/lib/components/DateJump.svelte:48
+msgid "Changer de date : {title}"
+msgstr "Mudar a data: {title}"
+
+#: src/lib/components/DateJump.svelte:48
+msgid "Changer de date (G)"
+msgstr "Ir para uma data (G)"
+
+#: src/lib/components/DateJump.svelte:54
+msgid "Aller à une date"
+msgstr "Ir para uma data"
+
+#: src/lib/components/DateJump.svelte:56
+msgid "Année précédente"
+msgstr "Ano anterior"
+
+#: src/lib/components/DateJump.svelte:58
+msgid "Année suivante"
+msgstr "Próximo ano"
+
+#: src/lib/components/DateJump.svelte:73
+msgid "Date précise"
+msgstr "Data específica"
+
+#: src/lib/components/DateJump.svelte:76 src/lib/components/HeaderBar.svelte:77 src/lib/components/HeaderBar.svelte:78 src/lib/components/Sidebar.svelte:73
+msgid "Aujourd'hui"
+msgstr "Hoje"
+
+#: src/lib/components/EventDetails.svelte:42
+msgid "Rejoindre {app}"
+msgstr "Entrar no {app}"
+
+#: src/lib/components/EventDetails.svelte:42
+msgid "Rejoindre la visio"
+msgstr "Entrar na videochamada"
+
+#: src/lib/components/EventDetails.svelte:50
+msgid "{date} · Journée entière"
+msgstr "{date} · Dia inteiro"
+
+#: src/lib/components/EventDetails.svelte:66 src/lib/components/MonthView.svelte:133 src/lib/components/MonthView.svelte:136 src/lib/components/MonthView.svelte:185 src/lib/components/MultiMonthView.svelte:111 src/lib/components/SearchResults.svelte:64 src/lib/components/Sidebar.svelte:136 src/lib/components/Sidebar.svelte:137 src/lib/components/Sidebar.svelte:141 src/lib/components/TimeGrid.svelte:196 src/lib/components/TimeGrid.svelte:199 src/lib/components/TimeGrid.svelte:237
+msgid "(Sans titre)"
+msgstr "(Sem título)"
+
+#: src/lib/components/EventDetails.svelte:69
+msgid "Modifier"
+msgstr "Editar"
+
+#: src/lib/components/EventDetails.svelte:71 src/lib/components/Preferences.svelte:128 src/lib/components/WindowControls.svelte:41 src/lib/components/WindowControls.svelte:41
+msgid "Fermer"
+msgstr "Fechar"
+
+#: src/lib/components/EventDetails.svelte:94
+msgid "Ouvrir dans Google Agenda"
+msgstr "Abrir no Google Agenda"
+
+#: src/lib/components/EventEditor.svelte:69 src/lib/components/Preferences.svelte:205 src/lib/components/Preferences.svelte:227 src/lib/components/Welcome.svelte:37
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: src/lib/components/EventEditor.svelte:70 src/lib/components/HeaderBar.svelte:73 src/lib/components/Sidebar.svelte:107
+msgid "Nouvel événement"
+msgstr "Novo evento"
+
+#: src/lib/components/EventEditor.svelte:70
+msgid "Modifier l'événement"
+msgstr "Editar evento"
+
+#: src/lib/components/EventEditor.svelte:72
+msgid "Créer"
+msgstr "Criar"
+
+#: src/lib/components/EventEditor.svelte:72
+msgid "Enregistrer"
+msgstr "Salvar"
+
+#: src/lib/components/EventEditor.svelte:78 src/lib/components/EventEditor.svelte:78
+msgid "Titre"
+msgstr "Título"
+
+#: src/lib/components/EventEditor.svelte:81
+msgctxt "champ"
+msgid "Agenda"
+msgstr "Agenda"
+
+#: src/lib/components/EventEditor.svelte:93 src/lib/dates.ts:216
+msgid "Journée entière"
+msgstr "Dia inteiro"
+
+#: src/lib/components/EventEditor.svelte:98
+msgid "Premier jour"
+msgstr "Primeiro dia"
+
+#: src/lib/components/EventEditor.svelte:98
+msgid "Début"
+msgstr "Início"
+
+#: src/lib/components/EventEditor.svelte:102
+msgid "Date de début"
+msgstr "Data de início"
+
+#: src/lib/components/EventEditor.svelte:109
+msgid "Heure de début"
+msgstr "Hora de início"
+
+#: src/lib/components/EventEditor.svelte:119
+msgid "Dernier jour"
+msgstr "Último dia"
+
+#: src/lib/components/EventEditor.svelte:119
+msgctxt "horaire"
+msgid "Fin"
+msgstr "Fim"
+
+#: src/lib/components/EventEditor.svelte:121
+msgid "Date de fin"
+msgstr "Data de término"
+
+#: src/lib/components/EventEditor.svelte:123
+msgid "Heure de fin"
+msgstr "Hora de término"
+
+#: src/lib/components/EventEditor.svelte:128 src/lib/components/EventEditor.svelte:128
+msgid "Lieu"
+msgstr "Local"
+
+#: src/lib/components/EventEditor.svelte:131
+msgid "La description contient une mise en forme : modifie-la dans Google Agenda."
+msgstr "A descrição tem formatação: edite-a no Google Agenda."
+
+#: src/lib/components/EventEditor.svelte:133 src/lib/components/EventEditor.svelte:133
+msgid "Description"
+msgstr "Descrição"
+
+#: src/lib/components/EventEditor.svelte:138
+msgid "Ajouter une visio Google Meet"
+msgstr "Adicionar videochamada do Google Meet"
+
+#: src/lib/components/EventEditor.svelte:144
+msgid "Événement répété : seule cette occurrence sera modifiée."
+msgstr "Evento recorrente: só esta ocorrência será alterada."
+
+#: src/lib/components/EventEditor.svelte:157
+msgid "Supprimer cette occurrence ?"
+msgstr "Excluir esta ocorrência?"
+
+#: src/lib/components/EventEditor.svelte:157
+msgid "Supprimer l'événement ?"
+msgstr "Excluir o evento?"
+
+#: src/lib/components/EventEditor.svelte:158
+msgid "Non"
+msgstr "Não"
+
+#: src/lib/components/EventEditor.svelte:160
+msgid "Supprimer"
+msgstr "Excluir"
+
+#: src/lib/components/EventEditor.svelte:164
+msgid "Supprimer l'événement"
+msgstr "Excluir evento"
+
+#: src/lib/components/HeaderBar.svelte:49
+msgid "Jour"
+msgstr "Dia"
+
+#: src/lib/components/HeaderBar.svelte:50
+msgid "Semaine"
+msgstr "Semana"
+
+#: src/lib/components/HeaderBar.svelte:51
+msgid "Mois"
+msgstr "Mês"
+
+#: src/lib/components/HeaderBar.svelte:52
+msgid "Trimestre"
+msgstr "Trimestre"
+
+#: src/lib/components/HeaderBar.svelte:53
+msgid "Année"
+msgstr "Ano"
+
+#: src/lib/components/HeaderBar.svelte:58 src/lib/components/HeaderBar.svelte:62
+msgid "Synchroniser"
+msgstr "Sincronizar"
+
+#: src/lib/components/HeaderBar.svelte:59
+msgid "Synchronisation…"
+msgstr "Sincronizando…"
+
+#: src/lib/components/HeaderBar.svelte:60
+msgid "Erreur de synchronisation : {errors}"
+msgstr "Erro de sincronização: {errors}"
+
+#: src/lib/components/HeaderBar.svelte:61
+msgid "Synchronisé à {time}"
+msgstr "Sincronizado às {time}"
+
+#: src/lib/components/HeaderBar.svelte:72
+msgid "Afficher la barre latérale"
+msgstr "Mostrar barra lateral"
+
+#: src/lib/components/HeaderBar.svelte:72 src/lib/components/Sidebar.svelte:104
+msgid "Barre latérale"
+msgstr "Barra lateral"
+
+#: src/lib/components/HeaderBar.svelte:73 src/lib/components/Sidebar.svelte:107
+msgid "Nouvel événement (N)"
+msgstr "Novo evento (N)"
+
+#: src/lib/components/HeaderBar.svelte:77
+msgid "Aujourd'hui (T)"
+msgstr "Hoje (T)"
+
+#: src/lib/components/HeaderBar.svelte:80
+msgid "Période précédente"
+msgstr "Período anterior"
+
+#: src/lib/components/HeaderBar.svelte:80
+msgid "Période précédente (Page précédente)"
+msgstr "Período anterior (Page Up)"
+
+#: src/lib/components/HeaderBar.svelte:81
+msgid "Période suivante"
+msgstr "Próximo período"
+
+#: src/lib/components/HeaderBar.svelte:81
+msgid "Période suivante (Page suivante)"
+msgstr "Próximo período (Page Down)"
+
+#: src/lib/components/HeaderBar.svelte:88
+msgctxt "sélecteur d'affichage"
+msgid "Vue"
+msgstr "Visualização"
+
+#: src/lib/components/HeaderBar.svelte:106
+msgid "Hors de Tauri : données fictives"
+msgstr "Fora do Tauri: dados fictícios"
+
+#: src/lib/components/HeaderBar.svelte:106
+msgid "Démo"
+msgstr "Demo"
+
+#: src/lib/components/HeaderBar.svelte:113
+msgid "Rechercher"
+msgstr "Pesquisar"
+
+#: src/lib/components/HeaderBar.svelte:114
+msgid "Rechercher un événement"
+msgstr "Pesquisar um evento"
+
+#: src/lib/components/HeaderBar.svelte:115
+msgid "Rechercher (Ctrl+F)"
+msgstr "Pesquisar (Ctrl+F)"
+
+#: src/lib/components/MiniCalendar.svelte:38
+msgctxt "initiale de lundi"
+msgid "L"
+msgstr "S"
+
+#: src/lib/components/MiniCalendar.svelte:39
+msgctxt "initiale de mardi"
+msgid "M"
+msgstr "T"
+
+#: src/lib/components/MiniCalendar.svelte:40
+msgctxt "initiale de mercredi"
+msgid "M"
+msgstr "Q"
+
+#: src/lib/components/MiniCalendar.svelte:41
+msgctxt "initiale de jeudi"
+msgid "J"
+msgstr "Q"
+
+#: src/lib/components/MiniCalendar.svelte:42
+msgctxt "initiale de vendredi"
+msgid "V"
+msgstr "S"
+
+#: src/lib/components/MiniCalendar.svelte:43
+msgctxt "initiale de samedi"
+msgid "S"
+msgstr "S"
+
+#: src/lib/components/MiniCalendar.svelte:44
+msgctxt "initiale de dimanche"
+msgid "D"
+msgstr "D"
+
+#: src/lib/components/MiniCalendar.svelte:53
+msgid "Mini-calendrier"
+msgstr "Minicalendário"
+
+#: src/lib/components/MiniCalendar.svelte:55
+msgid "Mois précédent (mini-calendrier)"
+msgstr "Mês anterior (minicalendário)"
+
+#: src/lib/components/MiniCalendar.svelte:57
+msgid "Mois suivant (mini-calendrier)"
+msgstr "Próximo mês (minicalendário)"
+
+#: src/lib/components/MonthView.svelte:79
+msgid "Vue mensuelle"
+msgstr "Visualização mensal"
+
+#: src/lib/components/MonthView.svelte:107 src/lib/components/MultiMonthView.svelte:99 src/lib/components/TimeGrid.svelte:152
+msgid "Afficher le {date}"
+msgstr "Mostrar {date}"
+
+#: src/lib/components/MonthView.svelte:116 src/lib/components/TimeGrid.svelte:172
+msgid "Lieu de travail : {title}"
+msgstr "Local de trabalho: {title}"
+
+#: src/lib/components/MonthView.svelte:133 src/lib/components/TimeGrid.svelte:196
+msgid "{title}, {dates}"
+msgstr "{title}, {dates}"
+
+#: src/lib/components/MonthView.svelte:153 src/lib/components/MonthView.svelte:184 src/lib/components/SearchResults.svelte:67 src/lib/components/Sidebar.svelte:142 src/lib/components/TimeGrid.svelte:237
+msgid "Visio"
+msgstr "Videochamada"
+
+#: src/lib/components/MonthView.svelte:161
+msgid "+{n} autre"
+msgid_plural "+{n} autres"
+msgstr[0] "+{n} outro"
+msgstr[1] "+{n} outros"
+
+#: src/lib/components/MultiMonthView.svelte:54
+msgid "Vue de l'année"
+msgstr "Visualização anual"
+
+#: src/lib/components/MultiMonthView.svelte:54
+msgid "Vue du trimestre"
+msgstr "Visualização trimestral"
+
+#: src/lib/components/MultiMonthView.svelte:58
+msgid "Afficher le mois"
+msgstr "Mostrar mês"
+
+#: src/lib/components/MultiMonthView.svelte:75
+msgid "{date}, {n} événement"
+msgid_plural "{date}, {n} événements"
+msgstr[0] "{date}, {n} evento"
+msgstr[1] "{date}, {n} eventos"
+
+#: src/lib/components/Preferences.svelte:53
+msgctxt "thème"
+msgid "Automatique"
+msgstr "Automático"
+
+#: src/lib/components/Preferences.svelte:54
+msgctxt "thème"
+msgid "Clair"
+msgstr "Claro"
+
+#: src/lib/components/Preferences.svelte:55
+msgctxt "thème"
+msgid "Sombre"
+msgstr "Escuro"
+
+#: src/lib/components/Preferences.svelte:59
+msgid "Dépose le fichier client OAuth sous {path} (voir docs/GOOGLE.md)."
+msgstr "Coloque o arquivo do cliente OAuth em {path} (veja docs/GOOGLE.md)."
+
+#: src/lib/components/Preferences.svelte:127 src/lib/components/Sidebar.svelte:106
+msgid "Préférences"
+msgstr "Preferências"
+
+#: src/lib/components/Preferences.svelte:132
+msgid "Apparence"
+msgstr "Aparência"
+
+#: src/lib/components/Preferences.svelte:147
+msgid "Couleur d'accent"
+msgstr "Cor de destaque"
+
+#: src/lib/components/Preferences.svelte:165
+msgid "Langue"
+msgstr "Idioma"
+
+#: src/lib/components/Preferences.svelte:177
+msgid "Langue du système"
+msgstr "Idioma do sistema"
+
+#: src/lib/components/Preferences.svelte:185
+msgid "Comptes"
+msgstr "Contas"
+
+#: src/lib/components/Preferences.svelte:193
+msgid "Accès expiré"
+msgstr "Acesso expirado"
+
+#: src/lib/components/Preferences.svelte:201 src/lib/components/Sidebar.svelte:169
+msgid "Reconnecter"
+msgstr "Reconectar"
+
+#: src/lib/components/Preferences.svelte:204
+msgid "Retirer"
+msgstr "Remover"
+
+#: src/lib/components/Preferences.svelte:209
+msgid "Retirer le compte {email}"
+msgstr "Remover a conta {email}"
+
+#: src/lib/components/Preferences.svelte:210
+msgid "Retirer le compte"
+msgstr "Remover conta"
+
+#: src/lib/components/Preferences.svelte:221
+msgid "Client Google non configuré"
+msgstr "Cliente Google não configurado"
+
+#: src/lib/components/Preferences.svelte:224 src/lib/components/Welcome.svelte:31
+msgid "Ouvrir le dossier"
+msgstr "Abrir pasta"
+
+#: src/lib/components/Preferences.svelte:226
+msgid "Termine la connexion dans ton navigateur…"
+msgstr "Conclua o login no seu navegador…"
+
+#: src/lib/components/Preferences.svelte:229
+msgid "Ajouter un compte Google"
+msgstr "Adicionar uma conta Google"
+
+#: src/lib/components/Preferences.svelte:236
+msgid "Météo"
+msgstr "Clima"
+
+#: src/lib/components/Preferences.svelte:243
+msgid "Prévisions sur 16 jours"
+msgstr "Previsão para 16 dias"
+
+#: src/lib/components/Preferences.svelte:245
+msgid "Ne plus afficher"
+msgstr "Não mostrar mais"
+
+#: src/lib/components/Preferences.svelte:249
+msgid "Unité"
+msgstr "Unidade"
+
+#: src/lib/components/Preferences.svelte:259
+msgid "Changer de ville ou de village…"
+msgstr "Mudar de cidade…"
+
+#: src/lib/components/Preferences.svelte:259
+msgid "Ville ou village, ex. Lyon"
+msgstr "Cidade, ex. Lyon"
+
+#: src/lib/components/Preferences.svelte:260
+msgid "Ville pour la météo"
+msgstr "Cidade para o clima"
+
+#: src/lib/components/Preferences.svelte:271
+msgid "Villes proposées"
+msgstr "Cidades sugeridas"
+
+#: src/lib/components/Preferences.svelte:289
+msgid "Aucune ville trouvée."
+msgstr "Nenhuma cidade encontrada."
+
+#: src/lib/components/SearchResults.svelte:35 src/lib/components/Sidebar.svelte:116
+msgid "À venir"
+msgstr "Próximos"
+
+#: src/lib/components/SearchResults.svelte:39
+msgid "Passés"
+msgstr "Passados"
+
+#: src/lib/components/SearchResults.svelte:46
+msgid "Résultats de recherche"
+msgstr "Resultados da pesquisa"
+
+#: src/lib/components/SearchResults.svelte:48
+msgid "Recherche…"
+msgstr "Pesquisando…"
+
+#: src/lib/components/SearchResults.svelte:50
+msgid "Aucun événement ne correspond à « {query} »."
+msgstr "Nenhum evento corresponde a “{query}”."
+
+#: src/lib/components/Sidebar.svelte:73
+msgid "Demain"
+msgstr "Amanhã"
+
+#: src/lib/components/Sidebar.svelte:104
+msgid "Masquer la barre latérale"
+msgstr "Ocultar barra lateral"
+
+#: src/lib/components/Sidebar.svelte:106
+msgid "Préférences (Ctrl+,)"
+msgstr "Preferências (Ctrl+,)"
+
+#: src/lib/components/Sidebar.svelte:122
+msgid "Rien dans les 7 prochains jours."
+msgstr "Nada nos próximos 7 dias."
+
+#: src/lib/components/Sidebar.svelte:136
+msgid "{title}, {day}"
+msgstr "{title}, {day}"
+
+#: src/lib/components/Sidebar.svelte:137
+msgid "{title}, {day} à {time}"
+msgstr "{title}, {day} às {time}"
+
+#: src/lib/components/Sidebar.svelte:139
+msgctxt "événement sur toute la journée"
+msgid "Journée"
+msgstr "Dia inteiro"
+
+#: src/lib/components/Sidebar.svelte:153
+msgid "Agendas"
+msgstr "Agendas"
+
+#: src/lib/components/Sidebar.svelte:158
+msgid "Agendas de {email}"
+msgstr "Agendas de {email}"
+
+#: src/lib/components/Sidebar.svelte:168
+msgid "Accès expiré."
+msgstr "Acesso expirado."
+
+#: src/lib/components/TimeGrid.svelte:145
+msgid "Vue du jour"
+msgstr "Visualização do dia"
+
+#: src/lib/components/TimeGrid.svelte:145
+msgid "Vue de la semaine"
+msgstr "Visualização semanal"
+
+#: src/lib/components/TimeGrid.svelte:183
+msgctxt "bandeau des journées entières"
+msgid "Journée"
+msgstr "Dia todo"
+
+#: src/lib/components/UpdateBanner.svelte:32
+msgid "Mise à jour disponible"
+msgstr "Atualização disponível"
+
+#: src/lib/components/UpdateBanner.svelte:35
+msgid "Rendez-vous {version} est prête"
+msgstr "Rendez-vous {version} está pronto"
+
+#: src/lib/components/UpdateBanner.svelte:35
+msgid "Téléchargement de Rendez-vous {version}"
+msgstr "Baixando Rendez-vous {version}"
+
+#: src/lib/components/UpdateBanner.svelte:41
+msgid "Installation…"
+msgstr "Instalando…"
+
+#: src/lib/components/UpdateBanner.svelte:43
+msgid "Elle s'installera à la fermeture, ou tout de suite."
+msgstr "Será instalado ao fechar, ou agora mesmo."
+
+#: src/lib/components/UpdateBanner.svelte:45
+msgid "En cours…"
+msgstr "Em andamento…"
+
+#: src/lib/components/UpdateBanner.svelte:50
+msgid "Plus tard"
+msgstr "Mais tarde"
+
+#: src/lib/components/UpdateBanner.svelte:52
+msgid "Redémarrer"
+msgstr "Reiniciar"
+
+#: src/lib/components/UpdateBanner.svelte:60
+msgid "Téléchargement de la mise à jour"
+msgstr "Baixando a atualização"
+
+#: src/lib/components/WeatherBadge.svelte:39
+msgid "Météo du {date}"
+msgstr "Clima de {date}"
+
+#: src/lib/components/WeatherBadge.svelte:53 src/lib/weather.ts:45
+msgid "Pluie"
+msgstr "Chuva"
+
+#: src/lib/components/WeatherBadge.svelte:59
+msgid "Vent"
+msgstr "Vento"
+
+#: src/lib/components/WeatherBadge.svelte:63
+msgid "Soleil"
+msgstr "Sol"
+
+#: src/lib/components/Welcome.svelte:16
+msgid "La marche à suivre complète est dans {file}."
+msgstr "O passo a passo completo está em {file}."
+
+#: src/lib/components/Welcome.svelte:21
+msgid "Bienvenue dans Rendez-vous"
+msgstr "Boas-vindas ao Rendez-vous"
+
+#: src/lib/components/Welcome.svelte:24
+msgid "Il manque le client OAuth Google. Crée-le dans la console Google Cloud (type « Application de bureau »), télécharge son fichier JSON et enregistre-le ici :"
+msgstr "Falta o cliente OAuth do Google. Crie-o no console do Google Cloud (tipo “App para computador”), baixe o arquivo JSON e salve-o aqui:"
+
+#: src/lib/components/Welcome.svelte:32
+msgid "J'ai déposé le fichier"
+msgstr "Já coloquei o arquivo"
+
+#: src/lib/components/Welcome.svelte:35
+msgid "Termine la connexion dans ton navigateur, puis reviens ici."
+msgstr "Conclua o login no seu navegador e volte aqui."
+
+#: src/lib/components/Welcome.svelte:41
+msgid "Connecte tes comptes Google (pro, perso…) : leurs agendas, et ceux qu'on t'a partagés, s'afficheront ensemble."
+msgstr "Conecte suas contas Google (trabalho, pessoal…): as agendas delas, e as compartilhadas com você, aparecerão juntas."
+
+#: src/lib/components/Welcome.svelte:44
+msgid "Connecter un compte Google"
+msgstr "Conectar uma conta Google"
+
+#: src/lib/components/WindowControls.svelte:25 src/lib/components/WindowControls.svelte:25
+msgid "Réduire"
+msgstr "Minimizar"
+
+#: src/lib/components/WindowControls.svelte:29 src/lib/components/WindowControls.svelte:30
+msgid "Restaurer"
+msgstr "Restaurar"
+
+#: src/lib/components/WindowControls.svelte:29 src/lib/components/WindowControls.svelte:30
+msgid "Agrandir"
+msgstr "Maximizar"
+
+#: src/lib/dates.ts:217 src/lib/dates.ts:243
+msgctxt "intervalle"
+msgid "{start} – {end}"
+msgstr "{start} – {end}"
+
+#: src/lib/dates.ts:249
+msgid "{first} – {last} {year}"
+msgstr "{first} – {last} de {year}"
+
+#: src/lib/editor.ts:91
+msgid "Choisis un agenda."
+msgstr "Escolha uma agenda."
+
+#: src/lib/editor.ts:92
+msgid "Indique les dates."
+msgstr "Informe as datas."
+
+#: src/lib/editor.ts:94
+msgid "Le dernier jour précède le premier."
+msgstr "O último dia é anterior ao primeiro."
+
+#: src/lib/editor.ts:98
+msgid "La fin doit être après le début."
+msgstr "O fim deve ser depois do início."
+
+#: src/lib/places.ts:36
+msgid "Lieu de travail"
+msgstr "Local de trabalho"
+
+#: src/lib/theme.ts:27
+msgctxt "couleur"
+msgid "Bleu"
+msgstr "Azul"
+
+#: src/lib/theme.ts:28
+msgctxt "couleur"
+msgid "Sarcelle"
+msgstr "Verde-azulado"
+
+#: src/lib/theme.ts:29
+msgctxt "couleur"
+msgid "Vert"
+msgstr "Verde"
+
+#: src/lib/theme.ts:30
+msgctxt "couleur"
+msgid "Jaune"
+msgstr "Amarelo"
+
+#: src/lib/theme.ts:31
+msgctxt "couleur"
+msgid "Orange"
+msgstr "Laranja"
+
+#: src/lib/theme.ts:32
+msgctxt "couleur"
+msgid "Rouge"
+msgstr "Vermelho"
+
+#: src/lib/theme.ts:33
+msgctxt "couleur"
+msgid "Rose"
+msgstr "Rosa"
+
+#: src/lib/theme.ts:34
+msgctxt "couleur"
+msgid "Violet"
+msgstr "Roxo"
+
+#: src/lib/theme.ts:35
+msgctxt "couleur"
+msgid "Ardoise"
+msgstr "Ardósia"
+
+#: src/lib/weather.ts:39
+msgid "Ensoleillé"
+msgstr "Ensolarado"
+
+#: src/lib/weather.ts:40
+msgid "Plutôt ensoleillé"
+msgstr "Predominantemente ensolarado"
+
+#: src/lib/weather.ts:41
+msgid "Éclaircies"
+msgstr "Parcialmente nublado"
+
+#: src/lib/weather.ts:42
+msgctxt "météo"
+msgid "Couvert"
+msgstr "Encoberto"
+
+#: src/lib/weather.ts:43
+msgid "Brouillard"
+msgstr "Neblina"
+
+#: src/lib/weather.ts:44
+msgid "Bruine"
+msgstr "Garoa"
+
+#: src/lib/weather.ts:46
+msgid "Neige"
+msgstr "Neve"
+
+#: src/lib/weather.ts:47
+msgid "Averses"
+msgstr "Pancadas de chuva"
+
+#: src/lib/weather.ts:48
+msgid "Averses de neige"
+msgstr "Pancadas de neve"
+
+#: src/lib/weather.ts:49
+msgid "Orages"
+msgstr "Tempestades"
+
+#: src/lib/weather.ts:50
+msgid "Nuageux"
+msgstr "Nublado"
+
+#: src/lib/weather.ts:55
+msgid "{label}, {max}° / {min}°"
+msgstr "{label}, {max}° / {min}°"
+
+#: src/lib/weather.ts:156
+msgid "Recherche de ville impossible ({status})"
+msgstr "Falha na busca de cidade ({status})"
+
+#: src/lib/weather.ts:202
+msgid "Météo indisponible ({status})"
+msgstr "Clima indisponível ({status})"

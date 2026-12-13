@@ -1,4 +1,5 @@
 <script lang="ts">
+import { _ } from "../i18n";
 import type { GoogleSetup } from "../types";
 
 interface Props {
@@ -10,33 +11,37 @@ interface Props {
 }
 
 const { setup, loginPending, onAddAccount, onCancelLogin, onOpenConfigDir }: Props = $props();
+
+// Phrase coupée autour de `{file}` pour garder le chemin en <code>.
+const [guideBefore, guideAfter] = _("La marche à suivre complète est dans {file}.").split("{file}");
 </script>
 
 <section class="welcome">
   <div class="card">
-    <h2>Bienvenue dans Rendez-vous</h2>
+    <h2>{_("Bienvenue dans Rendez-vous")}</h2>
     {#if setup && !setup.configured}
       <p>
-        Il manque le client OAuth Google. Crée-le dans la console Google Cloud (type « Application de bureau »),
-        télécharge son fichier JSON et enregistre-le ici :
+        {_(
+          "Il manque le client OAuth Google. Crée-le dans la console Google Cloud (type « Application de bureau »), télécharge son fichier JSON et enregistre-le ici :",
+        )}
       </p>
       <p><code>{setup.client_file}</code></p>
-      <p class="dim">La marche à suivre complète est dans <code>docs/GOOGLE.md</code>.</p>
+      <p class="dim">{guideBefore}<code>docs/GOOGLE.md</code>{guideAfter}</p>
       <div class="actions">
-        <button class="pill" onclick={onOpenConfigDir}>Ouvrir le dossier</button>
-        <button onclick={onAddAccount}>J'ai déposé le fichier</button>
+        <button class="pill" onclick={onOpenConfigDir}>{_("Ouvrir le dossier")}</button>
+        <button onclick={onAddAccount}>{_("J'ai déposé le fichier")}</button>
       </div>
     {:else if loginPending}
-      <p>Termine la connexion dans ton navigateur, puis reviens ici.</p>
+      <p>{_("Termine la connexion dans ton navigateur, puis reviens ici.")}</p>
       <div class="actions">
-        <button onclick={onCancelLogin}>Annuler</button>
+        <button onclick={onCancelLogin}>{_("Annuler")}</button>
       </div>
     {:else}
       <p>
-        Connecte tes comptes Google (pro, perso…) : leurs agendas, et ceux qu'on t'a partagés, s'afficheront ensemble.
+        {_("Connecte tes comptes Google (pro, perso…) : leurs agendas, et ceux qu'on t'a partagés, s'afficheront ensemble.")}
       </p>
       <div class="actions">
-        <button class="pill" onclick={onAddAccount}>Connecter un compte Google</button>
+        <button class="pill" onclick={onAddAccount}>{_("Connecter un compte Google")}</button>
       </div>
     {/if}
   </div>

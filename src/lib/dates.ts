@@ -1,6 +1,7 @@
 // Calculs de dates pour les vues. Les jours sont des clés « AAAA-MM-JJ »
 // dans le fuseau local de la machine.
 
+import { _, locale, pgettext } from "./i18n";
 import type { CalEvent, EventTime } from "./types";
 
 export type DayKey = string;
@@ -73,7 +74,7 @@ export function eventsByDay(events: CalEvent[], days: DayKey[]): Map<DayKey, Cal
   return map;
 }
 
-const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
 export function formatStart(e: CalEvent): string {
   return e.start.kind === "all_day" ? "" : timeFmt.format(new Date(e.start.instant));
@@ -208,17 +209,20 @@ export function layoutDay(events: CalEvent[], key: DayKey, minHeight = 20): Plac
   return items;
 }
 
-const rangeTime = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const rangeTime = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
 /** « 10:00 – 10:30 », ou « Journée entière ». */
 export function formatRange(e: CalEvent): string {
-  if (isAllDay(e)) return "Journée entière";
-  return `${rangeTime.format(startDate(e))} – ${rangeTime.format(endDate(e))}`;
+  if (isAllDay(e)) return _("Journée entière");
+  return pgettext("intervalle", "{start} – {end}", {
+    start: rangeTime.format(startDate(e)),
+    end: rangeTime.format(endDate(e)),
+  });
 }
 
 /** Titre de la barre d'en-tête pour une vue. */
 export function viewTitle(view: ViewKind, focus: Date): string {
-  const fmt = (opts: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("fr-FR", opts).format(d);
+  const fmt = (opts: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat(locale, opts).format(d);
   switch (view) {
     case "month":
       return fmt({ month: "long", year: "numeric" }, focus);
@@ -227,15 +231,22 @@ export function viewTitle(view: ViewKind, focus: Date): string {
     case "week": {
       const start = startOfWeek(focus);
       const end = addDays(start, 6);
+      const full: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+      // Le raccourci « 14 – 20 déc. 2026 » suppose le jour avant le mois ;
+      // sinon (« Dec 14 – 20, 2026 »), Intl compose l'intervalle.
+      const parts = new Intl.DateTimeFormat(locale, full).formatToParts(end).map((p) => p.type);
+      if (parts.indexOf("day") > parts.indexOf("month")) {
+        return new Intl.DateTimeFormat(locale, full).formatRange(start, end);
+      }
       const sameMonth = start.getMonth() === end.getMonth();
       const left = fmt(sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" }, start);
-      return `${left} – ${fmt({ day: "numeric", month: "short", year: "numeric" }, end)}`;
+      return pgettext("intervalle", "{start} – {end}", { start: left, end: fmt(full, end) });
     }
     case "quarter": {
       const [first, , last] = viewMonths("quarter", focus);
       if (!first || !last) return "";
       const month = (m: { year: number; month: number }) => fmt({ month: "short" }, new Date(m.year, m.month - 1, 1));
-      return `${month(first)} – ${month(last)} ${first.year}`;
+      return _("{first} – {last} {year}", { first: month(first), last: month(last), year: first.year });
     }
     case "year":
       return String(focus.getFullYear());

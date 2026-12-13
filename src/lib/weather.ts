@@ -3,6 +3,7 @@
 // ville choisie, aucune requête n'est faite.
 
 import { addDays, type DayKey, dayKey } from "./dates";
+import { _, lang, pgettext } from "./i18n";
 
 export interface WeatherPlace {
   name: string;
@@ -18,7 +19,7 @@ export interface DayWeather {
   /** Jour concerné. */
   day: DayKey;
   kind: WeatherKind;
-  /** Libellé en français (« Averses de pluie »…). */
+  /** Libellé dans la langue de l'interface (« Averses »…). */
   label: string;
   max: number;
   min: number;
@@ -35,23 +36,23 @@ export interface DayWeather {
 
 /** Codes météo de l'OMS (champ `weather_code` d'Open-Meteo). */
 export function describeWeather(code: number): { kind: WeatherKind; label: string } {
-  if (code === 0) return { kind: "sun", label: "Ensoleillé" };
-  if (code === 1) return { kind: "sun", label: "Plutôt ensoleillé" };
-  if (code === 2) return { kind: "partly", label: "Éclaircies" };
-  if (code === 3) return { kind: "cloud", label: "Couvert" };
-  if (code === 45 || code === 48) return { kind: "fog", label: "Brouillard" };
-  if (code >= 51 && code <= 57) return { kind: "rain", label: "Bruine" };
-  if (code >= 61 && code <= 67) return { kind: "rain", label: "Pluie" };
-  if (code >= 71 && code <= 77) return { kind: "snow", label: "Neige" };
-  if (code >= 80 && code <= 82) return { kind: "rain", label: "Averses" };
-  if (code === 85 || code === 86) return { kind: "snow", label: "Averses de neige" };
-  if (code >= 95) return { kind: "storm", label: "Orages" };
-  return { kind: "cloud", label: "Nuageux" };
+  if (code === 0) return { kind: "sun", label: _("Ensoleillé") };
+  if (code === 1) return { kind: "sun", label: _("Plutôt ensoleillé") };
+  if (code === 2) return { kind: "partly", label: _("Éclaircies") };
+  if (code === 3) return { kind: "cloud", label: pgettext("météo", "Couvert") };
+  if (code === 45 || code === 48) return { kind: "fog", label: _("Brouillard") };
+  if (code >= 51 && code <= 57) return { kind: "rain", label: _("Bruine") };
+  if (code >= 61 && code <= 67) return { kind: "rain", label: _("Pluie") };
+  if (code >= 71 && code <= 77) return { kind: "snow", label: _("Neige") };
+  if (code >= 80 && code <= 82) return { kind: "rain", label: _("Averses") };
+  if (code === 85 || code === 86) return { kind: "snow", label: _("Averses de neige") };
+  if (code >= 95) return { kind: "storm", label: _("Orages") };
+  return { kind: "cloud", label: _("Nuageux") };
 }
 
 /** Infobulle d'un jour : « Éclaircies, 12° / 4° ». */
 export function weatherTitle(w: DayWeather): string {
-  return `${w.label}, ${w.max}° / ${w.min}°`;
+  return _("{label}, {max}° / {min}°", { label: w.label, max: w.max, min: w.min });
 }
 
 interface ForecastResponse {
@@ -145,9 +146,14 @@ export async function searchPlaces(query: string, count = 8): Promise<PlaceSugge
   const name = query.trim();
   if (name.length < 2) return [];
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.search = new URLSearchParams({ name, count: String(count), language: "fr", format: "json" }).toString();
+  url.search = new URLSearchParams({
+    name,
+    count: String(count),
+    language: lang === "pt_BR" ? "pt" : lang,
+    format: "json",
+  }).toString();
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Recherche de ville impossible (${res.status})`);
+  if (!res.ok) throw new Error(_("Recherche de ville impossible ({status})", { status: res.status }));
   const data = (await res.json()) as { results?: GeocodingResult[] };
   return (data.results ?? []).map((r) => ({
     name: r.name,
@@ -193,7 +199,7 @@ export async function forecast(place: WeatherPlace): Promise<Map<DayKey, DayWeat
     forecast_days: "16",
   }).toString();
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Météo indisponible (${res.status})`);
+  if (!res.ok) throw new Error(_("Météo indisponible ({status})", { status: res.status }));
   const data = (await res.json()) as ForecastResponse;
   localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), place, data }));
   return parseForecast(data);

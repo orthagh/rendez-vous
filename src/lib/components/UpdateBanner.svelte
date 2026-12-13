@@ -1,6 +1,8 @@
 <script lang="ts">
 // Nouvelle version : progression du téléchargement (barre fine), puis
 // proposition de redémarrer ; sinon elle s'installe à la fermeture.
+import { _ } from "../i18n";
+
 interface Props {
   version: string;
   /** Entre 0 et 1 ; null si la taille n'est pas connue. */
@@ -27,27 +29,27 @@ async function install() {
 }
 </script>
 
-<div class="update" role="status" aria-label="Mise à jour disponible">
+<div class="update" role="status" aria-label={_("Mise à jour disponible")}>
   <div class="text">
     <p class="title">
-      {ready ? `Rendez-vous ${version} est prête` : `Téléchargement de Rendez-vous ${version}`}
+      {ready ? _("Rendez-vous {version} est prête", { version }) : _("Téléchargement de Rendez-vous {version}", { version })}
     </p>
     <p class="sub">
       {#if error}
         {error}
       {:else if busy}
-        Installation…
+        {_("Installation…")}
       {:else if ready}
-        Elle s'installera à la fermeture, ou tout de suite.
+        {_("Elle s'installera à la fermeture, ou tout de suite.")}
       {:else}
-        {progress === null ? "En cours…" : `${Math.round(progress * 100)} %`}
+        {progress === null ? _("En cours…") : `${Math.round(progress * 100)} %`}
       {/if}
     </p>
   </div>
   <div class="actions">
-    <button onclick={onLater} disabled={busy}>Plus tard</button>
+    <button onclick={onLater} disabled={busy}>{_("Plus tard")}</button>
     {#if ready}
-      <button class="pill" onclick={install} disabled={busy}>Redémarrer</button>
+      <button class="pill" onclick={install} disabled={busy}>{_("Redémarrer")}</button>
     {/if}
   </div>
   {#if !ready || busy}
@@ -55,7 +57,7 @@ async function install() {
       class="bar"
       class:indeterminate={progress === null || busy}
       role="progressbar"
-      aria-label="Téléchargement de la mise à jour"
+      aria-label={_("Téléchargement de la mise à jour")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={progress === null || busy ? undefined : Math.round(progress * 100)}

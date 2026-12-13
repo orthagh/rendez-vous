@@ -1,4 +1,5 @@
 import { type DayKey, eventsByDay } from "./dates";
+import { _ } from "./i18n";
 import type { CalEvent } from "./types";
 
 /** Suite de jours consécutifs au même lieu de travail (« Bureau », « Domicile »). */
@@ -11,9 +12,11 @@ export interface PlaceRun {
   span: number;
 }
 
-/** Icône d'un lieu de travail d'après son libellé. */
+/** Icône d'un lieu de travail d'après son libellé (français, anglais, portugais). */
 export function placeIcon(title: string): "home" | "building" {
-  return /domicile|maison|home|t[ée]l[ée]travail/i.test(title) ? "home" : "building";
+  return /domicile|maison|home|t[ée]l[ée]travail|remote|\bcasa\b|remoto|tele ?trabalho/i.test(title)
+    ? "home"
+    : "building";
 }
 
 /**
@@ -30,7 +33,7 @@ export function placeRuns(events: CalEvent[], days: DayKey[], rowLength = days.l
   days.forEach((key, i) => {
     const event = byDay.get(key)?.[0];
     if (!event) return;
-    const title = event.title.trim() || "Lieu de travail";
+    const title = event.title.trim() || _("Lieu de travail");
     const last = runs.at(-1);
     const sameRow = Math.floor(i / rowLength) === Math.floor((i - 1) / rowLength);
     if (last && sameRow && last.start + last.span === i && last.title.toLowerCase() === title.toLowerCase()) {

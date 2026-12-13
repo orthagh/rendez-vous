@@ -3,6 +3,7 @@
 // saisit avec son dernier jour inclus (Google attend une fin exclusive).
 
 import { addDays, dayKey, endDate, parseDayKey, startDate } from "./dates";
+import { _ } from "./i18n";
 import type { CalEvent, EventInput } from "./types";
 
 export interface EventForm {
@@ -87,14 +88,14 @@ export function formToInput(form: EventForm): EventInput {
 
 /** Message d'erreur du formulaire, ou `null` s'il est valide. */
 export function formError(form: EventForm): string | null {
-  if (!form.calendar_id) return "Choisis un agenda.";
-  if (!form.startDate || !form.endDate) return "Indique les dates.";
+  if (!form.calendar_id) return _("Choisis un agenda.");
+  if (!form.startDate || !form.endDate) return _("Indique les dates.");
   if (form.allDay) {
-    return form.endDate < form.startDate ? "Le dernier jour précède le premier." : null;
+    return form.endDate < form.startDate ? _("Le dernier jour précède le premier.") : null;
   }
   const start = localInstant(form.startDate, form.startTime);
   const end = localInstant(form.endDate, form.endTime);
-  return end <= start ? "La fin doit être après le début." : null;
+  return end <= start ? _("La fin doit être après le début.") : null;
 }
 
 /** Décale la fin pour garder la durée quand le début change. */

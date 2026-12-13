@@ -15,6 +15,7 @@ use rdv_core::{CalendarId, EventKind};
 use tauri::{AppHandle, Manager};
 
 use crate::AppState;
+use crate::lang::{ReminderTexts, reminder_texts};
 
 const TICK: Duration = Duration::from_secs(20);
 /// Retard au-delà duquel un rappel n'est plus affiché.
@@ -78,22 +79,22 @@ async fn due(app: &AppHandle, from: Timestamp, now: Timestamp) -> Result<Vec<Ala
 }
 
 /// « Dans 10 min · 10:00 », « Maintenant · 14:30 », « Dans 1 h 30 · 16:00 ».
-fn when(alarm: &Alarm, tz: &TimeZone) -> String {
+fn when(alarm: &Alarm, tz: &TimeZone, texts: &ReminderTexts) -> String {
     let at = alarm
         .event_start
         .to_zoned_datetime(tz.clone())
-        .strftime("%H:%M");
+        .strftime(texts.time_format);
     let delay = match alarm.minutes_before {
-        0 => "Maintenant".to_owned(),
-        m if m < 60 => format!("Dans {m} min"),
-        m if m % 60 == 0 && m < 24 * 60 => format!("Dans {} h", m / 60),
-        m if m < 24 * 60 => format!("Dans {} h {:02}", m / 60, m % 60),
+        0 => texts.now.to_owned(),
+        m if m < 60 => (texts.in_minutes)(m),
+        m if m % 60 == 0 && m < 24 * 60 => (texts.in_hours)(m / 60),
+        m if m < 24 * 60 => (texts.in_hours_minutes)(m / 60, m % 60),
         m => {
             let days = m / (24 * 60);
             if days == 1 {
-                "Demain".to_owned()
+                texts.tomorrow.to_owned()
             } else {
-                format!("Dans {days} jours")
+                (texts.in_days)(days)
             }
         }
     };
@@ -113,20 +114,21 @@ fn show(app: &AppHandle, alarm: &Alarm) {
     } else {
         app.config().identifier.clone()
     };
+    let texts = reminder_texts(crate::lang::current());
     let title = if alarm.title.trim().is_empty() {
-        "(Sans titre)"
+        texts.untitled
     } else {
         alarm.title.as_str()
     };
     let mut toast = Toast::new(&app_id)
         .title(title)
-        .text1(&when(alarm, &TimeZone::system()))
+        .text1(&when(alarm, &TimeZone::system(), &texts))
         // Reste affiché jusqu'à ce qu'on le ferme, comme un rappel d'Outlook.
         .scenario(Scenario::Reminder);
     if alarm.conference.is_some() {
-        toast = toast.add_button("Rejoindre", "join");
+        toast = toast.add_button(texts.join, "join");
     }
-    toast = toast.add_button("Ouvrir", "open");
+    toast = toast.add_button(texts.open, "open");
 
     let handle = app.clone();
     let join_url = alarm.conference.as_ref().map(|c| c.join_url.to_string());
@@ -167,6 +169,7 @@ fn show(_app: &AppHandle, alarm: &Alarm) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lang::Lang;
     use rdv_core::EventId;
 
     fn alarm(minutes_before: u32) -> Alarm {
@@ -184,11 +187,23 @@ mod tests {
     #[test]
     fn describes_delay_and_time() {
         let tz = TimeZone::get("Europe/Paris").unwrap();
-        assert_eq!(when(&alarm(0), &tz), "Maintenant · 10:00");
-        assert_eq!(when(&alarm(10), &tz), "Dans 10 min · 10:00");
-        assert_eq!(when(&alarm(60), &tz), "Dans 1 h · 10:00");
-        assert_eq!(when(&alarm(90), &tz), "Dans 1 h 30 · 10:00");
-        assert_eq!(when(&alarm(1440), &tz), "Demain · 10:00");
-        assert_eq!(when(&alarm(2 * 1440), &tz), "Dans 2 jours · 10:00");
+        let fr = reminder_texts(Lang::Fr);
+        assert_eq!(when(&alarm(0), &tz, &fr), "Maintenant · 10:00");
+        assert_eq!(when(&alarm(10), &tz, &fr), "Dans 10 min · 10:00");
+        assert_eq!(when(&alarm(60), &tz, &fr), "Dans 1 h · 10:00");
+        assert_eq!(when(&alarm(90), &tz, &fr), "Dans 1 h 30 · 10:00");
+        assert_eq!(when(&alarm(1440), &tz, &fr), "Demain · 10:00");
+        assert_eq!(when(&alarm(2 * 1440), &tz, &fr), "Dans 2 jours · 10:00");
+    }
+
+    #[test]
+    fn speaks_english_and_brazilian_portuguese() {
+        let tz = TimeZone::get("Europe/Paris").unwrap();
+        let en = reminder_texts(Lang::En);
+        assert_eq!(when(&alarm(10), &tz, &en), "In 10 min · 10:00 AM");
+        assert_eq!(when(&alarm(1440), &tz, &en), "Tomorrow · 10:00 AM");
+        let pt = reminder_texts(Lang::PtBr);
+        assert_eq!(when(&alarm(90), &tz, &pt), "Em 1 h 30 · 10:00");
+        assert_eq!(when(&alarm(3 * 1440), &tz, &pt), "Em 3 dias · 10:00");
     }
 }

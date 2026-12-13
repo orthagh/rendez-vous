@@ -1,5 +1,6 @@
 <script lang="ts">
 import { dayKey, parseDayKey } from "../dates";
+import { _, locale } from "../i18n";
 import Icon from "./Icon.svelte";
 
 interface Props {
@@ -16,7 +17,7 @@ const { title, focus, onPick, size = "large" }: Props = $props();
 let popover: HTMLDivElement | undefined = $state();
 let year = $state(0);
 const months = Array.from({ length: 12 }, (_, m) =>
-  new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(new Date(2026, m, 1)),
+  new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(2026, m, 1)),
 );
 const currentMonth = $derived(focus.getMonth());
 const currentYear = $derived(focus.getFullYear());
@@ -44,17 +45,17 @@ function onDateInput(e: Event) {
 </script>
 
 <h1 class={size}>
-  <button class="title" popovertarget="date-jump" aria-label="Changer de date : {title}" title="Changer de date (G)">
+  <button class="title" popovertarget="date-jump" aria-label={_("Changer de date : {title}", { title })} title={_("Changer de date (G)")}>
     <span class="text">{title}</span>
     <span class="chevron"><Icon name="chevron-down" size={12} /></span>
   </button>
 </h1>
 
-<div id="date-jump" popover="auto" bind:this={popover} ontoggle={onToggle} aria-label="Aller à une date">
+<div id="date-jump" popover="auto" bind:this={popover} ontoggle={onToggle} aria-label={_("Aller à une date")}>
   <div class="year">
-    <button aria-label="Année précédente" class="icon-only" onclick={() => (year -= 1)}><Icon name="previous" /></button>
+    <button aria-label={_("Année précédente")} class="icon-only" onclick={() => (year -= 1)}><Icon name="previous" /></button>
     <strong>{year}</strong>
-    <button aria-label="Année suivante" class="icon-only" onclick={() => (year += 1)}><Icon name="next" /></button>
+    <button aria-label={_("Année suivante")} class="icon-only" onclick={() => (year += 1)}><Icon name="next" /></button>
   </div>
   <div class="months">
     {#each months as name, m (m)}
@@ -69,10 +70,10 @@ function onDateInput(e: Event) {
   </div>
   <div class="footer">
     <label>
-      <span class="visually-hidden">Date précise</span>
+      <span class="visually-hidden">{_("Date précise")}</span>
       <input type="date" value={dayKey(focus)} onchange={onDateInput} />
     </label>
-    <button class="pill" onclick={() => pick(new Date())}>Aujourd'hui</button>
+    <button class="pill" onclick={() => pick(new Date())}>{_("Aujourd'hui")}</button>
   </div>
 </div>
 

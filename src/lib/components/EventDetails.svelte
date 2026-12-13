@@ -1,4 +1,5 @@
 <script lang="ts">
+import { _, locale } from "../i18n";
 import { descriptionHtml } from "../sanitize";
 import type { CalEvent, Calendar, ConferenceKind } from "../types";
 import Icon from "./Icon.svelte";
@@ -26,20 +27,27 @@ function onDescriptionClick(e: MouseEvent) {
   if (href) onOpen(href);
 }
 
-const conferenceLabel: Record<ConferenceKind, string> = {
+/** Nom de l'outil de visio (`null` : outil inconnu). */
+const conferenceApp: Record<ConferenceKind, string | null> = {
   google_meet: "Google Meet",
   zoom: "Zoom",
   teams: "Teams",
   jitsi: "Jitsi",
   webex: "Webex",
-  other: "la visio",
+  other: null,
 };
 
+const joinLabel = $derived.by(() => {
+  const app = event.conference ? conferenceApp[event.conference.kind] : null;
+  return app ? _("Rejoindre {app}", { app }) : _("Rejoindre la visio");
+});
+
 const when = $derived.by(() => {
-  const full = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short" });
-  const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full" });
-  const time = new Intl.DateTimeFormat("fr-FR", { timeStyle: "short" });
-  if (event.start.kind === "all_day") return `${day.format(new Date(`${event.start.date}T00:00`))} · Journée entière`;
+  const full = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+  if (event.start.kind === "all_day")
+    return _("{date} · Journée entière", { date: day.format(new Date(`${event.start.date}T00:00`)) });
   const end = event.end.kind === "at" ? new Date(event.end.instant) : null;
   const start = new Date(event.start.instant);
   if (!end) return full.format(start);
@@ -55,12 +63,12 @@ $effect(() => {
 
 <dialog bind:this={dialog} onclose={onClose} aria-labelledby="event-title" style:--cal-color={calendar?.color ?? "var(--accent)"}>
   <header>
-    <h2 id="event-title">{event.title || "(Sans titre)"}</h2>
+    <h2 id="event-title">{event.title || _("(Sans titre)")}</h2>
     <span class="actions">
       {#if onEdit}
-        <button onclick={onEdit}><Icon name="edit" />Modifier</button>
+        <button onclick={onEdit}><Icon name="edit" />{_("Modifier")}</button>
       {/if}
-      <button class="icon-only" aria-label="Fermer" onclick={() => dialog?.close()}><Icon name="close" /></button>
+      <button class="icon-only" aria-label={_("Fermer")} onclick={() => dialog?.close()}><Icon name="close" /></button>
     </span>
   </header>
   <p class="when">{when}</p>
@@ -71,7 +79,7 @@ $effect(() => {
   {#if event.conference}
     <button class="pill join" onclick={() => event.conference && onOpen(event.conference.join_url)}>
       <Icon name="video" />
-      Rejoindre {conferenceLabel[event.conference.kind]}
+      {joinLabel}
     </button>
   {/if}
   {#if html !== null}
@@ -83,7 +91,7 @@ $effect(() => {
   {/if}
   {#if event.html_link}
     <p class="open-google">
-      <button onclick={() => event.html_link && onOpen(event.html_link)}>Ouvrir dans Google Agenda <Icon name="external" size={14} /></button>
+      <button onclick={() => event.html_link && onOpen(event.html_link)}>{_("Ouvrir dans Google Agenda")} <Icon name="external" size={14} /></button>
     </p>
   {/if}
 </dialog>

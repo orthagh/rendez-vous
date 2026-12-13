@@ -1,6 +1,7 @@
 <script lang="ts">
 import { flushSync } from "svelte";
 import { type DayKey, dayKey, eventKey, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
+import { _, locale, pgettext } from "../i18n";
 import { placeIcon, placeRuns } from "../places";
 import { spanBars, spanDates } from "../spans";
 import type { CalEvent } from "../types";
@@ -82,7 +83,7 @@ const HOUR_MIN = 24;
 const HOUR_MAX = 160;
 let HOUR = $state(Math.min(HOUR_MAX, Math.max(HOUR_MIN, Number(localStorage.getItem(HOUR_KEY)) || 48)));
 const hours = Array.from({ length: 24 }, (_, h) => h);
-const headFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+const headFmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
 
 let now = $state(new Date());
 $effect(() => {
@@ -141,14 +142,14 @@ $effect(() => {
 const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 </script>
 
-<div class="timegrid" style:--cols={days.length} style:--hour="{HOUR}px" role="grid" aria-label={days.length === 1 ? "Vue du jour" : "Vue de la semaine"}>
+<div class="timegrid" style:--cols={days.length} style:--hour="{HOUR}px" role="grid" aria-label={days.length === 1 ? _("Vue du jour") : _("Vue de la semaine")}>
   <div class="headwrap">
   <div class="row head" role="row">
     <div class="gutter"></div>
     {#each days as key (key)}
       {@const date = parseDayKey(key)}
       <div role="columnheader" class:weekend={isWeekend(key)}>
-        <button class="dayhead" class:today={key === todayKey} onclick={() => onOpenDay(key)} aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}">
+        <button class="dayhead" class:today={key === todayKey} onclick={() => onOpenDay(key)} aria-label={_("Afficher le {date}", { date: date.toLocaleDateString(locale, { dateStyle: "full" }) })}>
           <span class="weekday">{headFmt.format(date)}</span>
           <span class="num">{date.getDate()}</span>
         </button>
@@ -168,7 +169,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
           class="place"
           style:grid-column="{run.start + 2} / span {run.span}"
           style:grid-row="1"
-          title="Lieu de travail : {run.title}"
+          title={_("Lieu de travail : {title}", { title: run.title })}
           onclick={() => onSelect(run.event)}
         >
           <Icon name={placeIcon(run.title)} size={13} /><span>{run.title}</span>
@@ -179,7 +180,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   </div>
 
   <div class="row allday" role="row" style:--lanes={lanes}>
-    <div class="gutter label">Journée</div>
+    <div class="gutter label">{pgettext("bandeau des journées entières", "Journée")}</div>
     <!-- Fond de chaque jour, sous les barres. -->
     {#each days as key, i (key)}
       <div class="allday-cell" class:weekend={isWeekend(key)} role="gridcell" style:grid-column={i + 2}></div>
@@ -192,10 +193,10 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
         style:--cal-color={colorOf.get(bar.event.calendar_id) ?? "var(--accent)"}
         style:grid-column="{bar.start + 2} / span {bar.span}"
         style:grid-row={bar.lane + 1}
-        title="{bar.event.title || '(Sans titre)'}, {spanDates(bar.event)}"
+        title={_("{title}, {dates}", { title: bar.event.title || _("(Sans titre)"), dates: spanDates(bar.event) })}
         onclick={() => onSelect(bar.event)}
       >
-        {bar.event.title || "(Sans titre)"}
+        {bar.event.title || _("(Sans titre)")}
       </button>
     {/each}
   </div>
@@ -233,7 +234,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
               onclick={() => onSelect(p.event)}
             >
               <span class="title">
-                {#if p.event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}{p.event.title || "(Sans titre)"}
+                {#if p.event.conference}<span class="cam" title={_("Visio")}><Icon name="video" size={12} /></span>{/if}{p.event.title || _("(Sans titre)")}
               </span>
               <span class="time">{formatRange(p.event)}</span>
             </button>

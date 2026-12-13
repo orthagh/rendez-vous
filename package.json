@@ -10,10 +10,11 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "lint": "biome ci .",
+    "lint": "biome ci . && node scripts/i18n.ts --check",
     "format": "biome format --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "i18n": "node scripts/i18n.ts",
     "prepare": "lefthook install"
   },
   "dependencies": {
