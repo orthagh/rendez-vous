@@ -39,6 +39,8 @@ export interface Backend {
   /** Installe la version prête et relance l'appli. */
   installUpdate(): Promise<void>;
   onUpdateReady(cb: (version: string) => void): Promise<() => void>;
+  /** Téléchargement en cours : progression entre 0 et 1, null si inconnue. */
+  onUpdateProgress(cb: (version: string, progress: number | null) => void): Promise<() => void>;
 }
 
 /** Seuls les liens web sont ouverts : pas de `file:`, `javascript:`… */
@@ -82,6 +84,10 @@ const tauriBackend: Backend = {
   pendingUpdate: () => invoke<string | null>("pending_update"),
   installUpdate: () => invoke<void>("install_update"),
   onUpdateReady: (cb) => listen<{ version: string }>("update-ready", (e) => cb(e.payload.version)),
+  onUpdateProgress: (cb) =>
+    listen<{ version: string; progress: number | null }>("update-progress", (e) =>
+      cb(e.payload.version, e.payload.progress),
+    ),
 };
 
 /** Minuscules sans accents, comme la recherche côté Rust. */
@@ -95,6 +101,9 @@ export function searchKey(text: string): string {
 }
 
 function demoBackend(): Backend {
+  const param = new URLSearchParams(location.search).get("update");
+  const demoUpdate = param === null ? null : param === "download" ? "download" : "ready";
+  const readyListeners: ((version: string) => void)[] = [];
   const calendars = demoCalendars();
   let events = demoEvents(new Date());
   let nextId = 100;
@@ -161,10 +170,27 @@ function demoBackend(): Backend {
     onSyncStatus: async () => () => {},
     onDataChanged: async () => () => {},
     onReminderOpen: async () => () => {},
-    // « ?update » dans l'adresse : simuler une mise à jour prête.
-    pendingUpdate: async () => (new URLSearchParams(location.search).has("update") ? "9.9.9" : null),
+    // « ?update » dans l'adresse : simuler une mise à jour prête ;
+    // « ?update=download » : la simuler en cours de téléchargement.
+    pendingUpdate: async () => (demoUpdate === "ready" ? "9.9.9" : null),
     installUpdate: async () => {},
-    onUpdateReady: async () => () => {},
+    onUpdateReady: async (cb) => {
+      readyListeners.push(cb);
+      return () => {};
+    },
+    onUpdateProgress: async (cb) => {
+      if (demoUpdate !== "download") return () => {};
+      let progress = 0;
+      const timer = setInterval(() => {
+        progress = Math.min(1, progress + 0.04);
+        cb("9.9.9", progress);
+        if (progress >= 1) {
+          clearInterval(timer);
+          for (const ready of readyListeners) ready("9.9.9");
+        }
+      }, 120);
+      return () => clearInterval(timer);
+    },
   };
 }
 

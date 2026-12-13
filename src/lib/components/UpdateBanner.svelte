@@ -1,13 +1,16 @@
 <script lang="ts">
-// Nouvelle version téléchargée : proposer de redémarrer, sinon elle
-// s'installe d'elle-même à la fermeture de l'appli.
+// Nouvelle version : progression du téléchargement (barre fine), puis
+// proposition de redémarrer ; sinon elle s'installe à la fermeture.
 interface Props {
   version: string;
+  /** Entre 0 et 1 ; null si la taille n'est pas connue. */
+  progress: number | null;
+  ready: boolean;
   onInstall: () => Promise<void>;
   onLater: () => void;
 }
 
-const { version, onInstall, onLater }: Props = $props();
+const { version, progress, ready, onInstall, onLater }: Props = $props();
 
 let busy = $state(false);
 let error = $state("");
@@ -26,21 +29,40 @@ async function install() {
 
 <div class="update" role="status" aria-label="Mise à jour disponible">
   <div class="text">
-    <p class="title">Rendez-vous {version} est prête</p>
+    <p class="title">
+      {ready ? `Rendez-vous ${version} est prête` : `Téléchargement de Rendez-vous ${version}`}
+    </p>
     <p class="sub">
       {#if error}
         {error}
       {:else if busy}
         Installation…
-      {:else}
+      {:else if ready}
         Elle s'installera à la fermeture, ou tout de suite.
+      {:else}
+        {progress === null ? "En cours…" : `${Math.round(progress * 100)} %`}
       {/if}
     </p>
   </div>
   <div class="actions">
     <button onclick={onLater} disabled={busy}>Plus tard</button>
-    <button class="pill" onclick={install} disabled={busy}>Redémarrer</button>
+    {#if ready}
+      <button class="pill" onclick={install} disabled={busy}>Redémarrer</button>
+    {/if}
   </div>
+  {#if !ready || busy}
+    <div
+      class="bar"
+      class:indeterminate={progress === null || busy}
+      role="progressbar"
+      aria-label="Téléchargement de la mise à jour"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={progress === null || busy ? undefined : Math.round(progress * 100)}
+    >
+      <span style:width={progress === null || busy ? undefined : `${progress * 100}%`}></span>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -59,6 +81,7 @@ async function install() {
     border-radius: var(--radius);
     background: var(--popover-bg);
     box-shadow: 0 8px 28px rgb(0 0 6 / 0.2);
+    overflow: hidden;
   }
 
   p {
@@ -72,11 +95,51 @@ async function install() {
   .sub {
     font-size: var(--text-xs);
     color: var(--fg-dim);
+    font-variant-numeric: tabular-nums;
   }
 
   .actions {
     display: flex;
     flex: none;
     gap: 6px;
+  }
+
+  /* Barre de progression très fine, collée au bas du bandeau. */
+  .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: color-mix(in srgb, var(--accent-bg) 18%, transparent);
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent-bg);
+    transition: width 200ms var(--ease);
+  }
+
+  .bar.indeterminate span {
+    width: 30%;
+    animation: slide 1.2s var(--ease) infinite;
+  }
+
+  @keyframes slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(340%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar.indeterminate span {
+      width: 100%;
+      animation: none;
+      opacity: 0.5;
+    }
   }
 </style>

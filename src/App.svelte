@@ -235,12 +235,16 @@ $effect(() => {
   };
 });
 
-/** Nouvelle version téléchargée, prête à installer (null : rien, ou « plus tard »). */
-let updateVersion = $state<string | null>(null);
+/** Nouvelle version : en téléchargement (progress) ou prête (ready). */
+let update = $state<{ version: string; progress: number | null; ready: boolean } | null>(null);
+/** Version écartée par « Plus tard » : elle s'installera à la fermeture. */
+let updateLater = $state<string | null>(null);
 
 onMount(() => {
   loadAccounts().catch((e) => (error = String(e)));
-  backend.pendingUpdate().then((v) => (updateVersion = v));
+  backend.pendingUpdate().then((v) => {
+    if (v) update = { version: v, progress: 1, ready: true };
+  });
   backend.syncStatus().then((s) => (sync = s));
   const unlisten = [
     backend.onSyncStatus((s) => {
@@ -256,7 +260,8 @@ onMount(() => {
       query = "";
       focus = new Date(start);
     }),
-    backend.onUpdateReady((v) => (updateVersion = v)),
+    backend.onUpdateReady((v) => (update = { version: v, progress: 1, ready: true })),
+    backend.onUpdateProgress((v, progress) => (update = { version: v, progress, ready: false })),
   ];
   // Retour au premier plan : resynchroniser si la dernière date de plus d'une minute.
   const onFocus = () => {
@@ -514,8 +519,14 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       {/if}
     </main>
   </div>
-  {#if updateVersion}
-    <UpdateBanner version={updateVersion} onInstall={backend.installUpdate} onLater={() => (updateVersion = null)} />
+  {#if update && update.version !== updateLater}
+    <UpdateBanner
+      version={update.version}
+      progress={update.progress}
+      ready={update.ready}
+      onInstall={backend.installUpdate}
+      onLater={() => (updateLater = update?.version ?? null)}
+    />
   {/if}
   {#if preferencesOpen}
     <Preferences

@@ -339,3 +339,13 @@ test("propose de redémarrer quand une mise à jour est prête", async ({ page }
   await banner.getByRole("button", { name: "Plus tard" }).click();
   await expect(banner).toHaveCount(0);
 });
+
+test("montre la progression du téléchargement de la mise à jour", async ({ page }) => {
+  await page.goto("/?update=download");
+  const banner = page.getByRole("status", { name: "Mise à jour disponible" });
+  await expect(banner).toContainText("Téléchargement de Rendez-vous 9.9.9");
+  await expect(banner.getByRole("progressbar")).toBeVisible();
+  // Fin du téléchargement : la barre laisse place à « Redémarrer ».
+  await expect(banner.getByRole("button", { name: "Redémarrer" })).toBeVisible();
+  await expect(banner.getByRole("progressbar")).toHaveCount(0);
+});
