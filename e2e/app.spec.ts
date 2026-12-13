@@ -203,10 +203,15 @@ test("affiche la météo des jours à venir et laisse choisir la ville dans les 
   await prefs.getByRole("button", { name: "Ne plus afficher" }).click();
   await expect(badges).toHaveCount(0);
 
-  const city = prefs.getByLabel("Ville pour la météo");
-  await city.fill("Lyon");
+  // Autocomplétion : suggestions dès 2 lettres, choix au clavier.
+  const city = prefs.getByRole("combobox", { name: "Ville pour la météo" });
+  await city.fill("Sai");
+  await expect(prefs.getByRole("option")).toHaveCount(2);
+  await city.press("ArrowDown");
+  await expect(prefs.getByRole("option", { name: /Saint-Martin/ })).toHaveAttribute("aria-selected", "true");
   await city.press("Enter");
-  await expect(prefs.getByText("Lyon", { exact: true })).toBeVisible();
+  await expect(prefs.getByText("Saint-Martin", { exact: true })).toBeVisible();
+  await expect(prefs.getByText("Gers, Occitanie, France")).toBeVisible();
   await prefs.getByRole("button", { name: "Fermer" }).click();
   await expect(prefs).toBeHidden();
   await expect(badges.first()).toBeVisible();
@@ -219,4 +224,17 @@ test("retire un compte depuis les préférences", async ({ page, viewport }) => 
   await prefs.getByRole("button", { name: "Retirer le compte pro@example.com" }).click();
   await prefs.getByRole("button", { name: "Retirer", exact: true }).click();
   await expect(prefs.getByText("pro@example.com")).toHaveCount(0);
+});
+
+test("impose le thème sombre ou clair depuis les préférences", async ({ page }) => {
+  await page.keyboard.press("Control+,");
+  const prefs = page.getByRole("dialog", { name: "Préférences" });
+  await prefs.getByRole("radio", { name: "Sombre" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.keyboard.press("Control+,");
+  await expect(prefs.getByRole("radio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true");
+  await prefs.getByRole("radio", { name: "Automatique" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /./);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoForecast, describeWeather, parseForecast, weatherTitle } from "./weather";
+import { demoForecast, demoPlaces, describeWeather, parseForecast, placeDetail, weatherTitle } from "./weather";
 
 describe("météo", () => {
   it("traduit les codes de l'OMS", () => {
@@ -28,5 +28,16 @@ describe("météo", () => {
 
   it("fournit 16 jours en démo à partir d'aujourd'hui", () => {
     expect(demoForecast(new Date(2026, 11, 13)).size).toBe(16);
+  });
+
+  it("distingue les homonymes par département, région et pays", () => {
+    expect(placeDetail({ name: "Saint-Martin", admin2: "Gers", admin1: "Occitanie", country: "France" })).toBe(
+      "Gers, Occitanie, France",
+    );
+    expect(placeDetail({ name: "Paris", admin2: "Paris", admin1: "Île-de-France", country: "France" })).toBe(
+      "Île-de-France, France",
+    );
+    expect(demoPlaces("sAint").map((p) => p.name)).toEqual(["Saint-Malo", "Saint-Martin"]);
+    expect(demoPlaces("s")).toEqual([]);
   });
 });

@@ -32,10 +32,12 @@ import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib
 import {
   type DayWeather,
   demoForecast,
-  findPlace,
+  demoPlaces,
   forecast,
+  type PlaceSuggestion,
   savedPlace,
   savePlace,
+  searchPlaces,
   type WeatherPlace,
 } from "./lib/weather";
 
@@ -104,25 +106,14 @@ $effect(() => {
   };
 });
 
-async function chooseWeatherPlace(name: string | null): Promise<string | null> {
-  if (name === null) {
-    savePlace(null);
-    weatherPlace = null;
-    return null;
-  }
-  if (backend.demo) {
-    weatherPlace = { name, latitude: 48.85, longitude: 2.35 };
-    return null;
-  }
-  try {
-    const place = await findPlace(name);
-    if (!place) return `Aucune ville trouvée pour « ${name} ».`;
-    savePlace(place);
-    weatherPlace = place;
-    return null;
-  } catch (e) {
-    return String(e);
-  }
+function chooseWeatherPlace(place: WeatherPlace | null) {
+  if (!backend.demo) savePlace(place);
+  weatherPlace = place;
+}
+
+/** Suggestions de villes pendant la saisie (fictives en démo). */
+function searchWeatherPlaces(query: string): Promise<PlaceSuggestion[]> {
+  return backend.demo ? Promise.resolve(demoPlaces(query)) : searchPlaces(query);
 }
 
 /** Mois affiché par le mini-calendrier et ses événements (pour les points). */
@@ -509,6 +500,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       onRemoveAccount={removeAccount}
       onOpenConfigDir={() => backend.openConfigDir()}
       onWeatherPlace={chooseWeatherPlace}
+      onSearchPlaces={searchWeatherPlaces}
       onClose={() => (preferencesOpen = false)}
     />
   {/if}

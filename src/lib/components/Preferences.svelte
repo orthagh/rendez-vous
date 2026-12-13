@@ -1,6 +1,7 @@
 <script lang="ts">
+import { applyTheme, savedTheme, type Theme } from "../theme";
 import type { Account, GoogleSetup } from "../types";
-import type { WeatherPlace } from "../weather";
+import type { PlaceSuggestion, WeatherPlace } from "../weather";
 import Icon from "./Icon.svelte";
 
 interface Props {
@@ -12,8 +13,10 @@ interface Props {
   onCancelLogin: () => void;
   onRemoveAccount: (id: string) => void;
   onOpenConfigDir: () => void;
-  /** Choisit la ville de la météo (`null` : plus de météo) ; renvoie l'erreur éventuelle. */
-  onWeatherPlace: (name: string | null) => Promise<string | null>;
+  /** Choisit la ville de la météo (`null` : plus de météo). */
+  onWeatherPlace: (place: WeatherPlace | null) => void;
+  /** Villes et villages dont le nom commence par la saisie. */
+  onSearchPlaces: (query: string) => Promise<PlaceSuggestion[]>;
   onClose: () => void;
 }
 
@@ -27,6 +30,7 @@ const {
   onRemoveAccount,
   onOpenConfigDir,
   onWeatherPlace,
+  onSearchPlaces,
   onClose,
 }: Props = $props();
 
@@ -37,22 +41,71 @@ $effect(() => {
   dialog?.focus();
 });
 
+let theme = $state<Theme>(savedTheme());
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "system", label: "Automatique" },
+  { value: "light", label: "Clair" },
+  { value: "dark", label: "Sombre" },
+];
+
 /** Compte dont on attend la confirmation de retrait. */
 let confirmRemove = $state<string | null>(null);
 
-/** Saisie de la ville de la météo. */
+/** Saisie de la ville de la météo et suggestions (`null` : rien à proposer). */
 let city = $state("");
+let suggestions = $state<PlaceSuggestion[] | null>(null);
+let active = $state(0);
 let cityError = $state<string | null>(null);
-let cityBusy = $state(false);
 
-async function submitCity(e: SubmitEvent) {
-  e.preventDefault();
-  const name = city.trim();
-  if (!name) return;
-  cityBusy = true;
-  cityError = await onWeatherPlace(name);
-  cityBusy = false;
-  if (!cityError) city = "";
+// Suggestions 250 ms après la dernière frappe, dès 2 lettres.
+$effect(() => {
+  const q = city.trim();
+  if (q.length < 2) {
+    suggestions = null;
+    return;
+  }
+  let stale = false;
+  const timer = setTimeout(() => {
+    onSearchPlaces(q)
+      .then((list) => {
+        if (stale) return;
+        suggestions = list;
+        active = 0;
+        cityError = null;
+      })
+      .catch((e) => {
+        if (!stale) cityError = String(e);
+      });
+  }, 250);
+  return () => {
+    stale = true;
+    clearTimeout(timer);
+  };
+});
+
+function choose(place: PlaceSuggestion | undefined) {
+  if (!place) return;
+  onWeatherPlace(place);
+  city = "";
+  suggestions = null;
+}
+
+function onCityKey(e: KeyboardEvent) {
+  const list = suggestions ?? [];
+  if (e.key === "ArrowDown" && list.length > 0) {
+    e.preventDefault();
+    active = (active + 1) % list.length;
+  } else if (e.key === "ArrowUp" && list.length > 0) {
+    e.preventDefault();
+    active = (active - 1 + list.length) % list.length;
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    choose(list[active]);
+  } else if (e.key === "Escape" && suggestions !== null) {
+    // Fermer la liste, pas la fenêtre.
+    e.preventDefault();
+    suggestions = null;
+  }
 }
 </script>
 
@@ -62,6 +115,24 @@ async function submitCity(e: SubmitEvent) {
     <h2 id="prefs-title">Préférences</h2>
     <button class="icon-only" aria-label="Fermer" onclick={() => dialog?.close()}><Icon name="close" /></button>
   </header>
+
+  <section aria-labelledby="prefs-theme">
+    <h3 id="prefs-theme">Apparence</h3>
+    <div class="segmented" role="radiogroup" aria-labelledby="prefs-theme">
+      {#each THEMES as t (t.value)}
+        <button
+          role="radio"
+          aria-checked={theme === t.value}
+          onclick={() => {
+            theme = t.value;
+            applyTheme(t.value);
+          }}
+        >
+          <span class="swatch {t.value}" aria-hidden="true"></span>{t.label}
+        </button>
+      {/each}
+    </div>
+  </section>
 
   <section aria-labelledby="prefs-accounts">
     <h3 id="prefs-accounts">Comptes</h3>
@@ -122,22 +193,47 @@ async function submitCity(e: SubmitEvent) {
           <span class="avatar" aria-hidden="true"><Icon name="pin" /></span>
           <span class="text">
             <span class="primary">{weatherPlace.name}</span>
-            <span class="secondary">Prévisions sur 16 jours</span>
+            <span class="secondary">{weatherPlace.detail ?? "Prévisions sur 16 jours"}</span>
           </span>
           <button onclick={() => onWeatherPlace(null)}>Ne plus afficher</button>
         </li>
       {/if}
-      <li>
-        <form onsubmit={submitCity}>
-          <input
-            class="entry"
-            bind:value={city}
-            placeholder={weatherPlace ? "Changer de ville…" : "Ville, ex. Lyon"}
-            aria-label="Ville pour la météo"
-            disabled={cityBusy}
-          />
-          <button type="submit" disabled={cityBusy || !city.trim()}>{weatherPlace ? "Changer" : "Afficher"}</button>
-        </form>
+      <li class="city">
+        <input
+          class="entry"
+          bind:value={city}
+          placeholder={weatherPlace ? "Changer de ville ou de village…" : "Ville ou village, ex. Lyon"}
+          aria-label="Ville pour la météo"
+          role="combobox"
+          autocomplete="off"
+          spellcheck="false"
+          aria-autocomplete="list"
+          aria-expanded={!!suggestions?.length}
+          aria-controls="city-suggestions"
+          aria-activedescendant={suggestions?.length ? `city-${active}` : undefined}
+          onkeydown={onCityKey}
+        />
+        {#if suggestions?.length}
+          <ul id="city-suggestions" class="suggestions" role="listbox" aria-label="Villes proposées">
+            {#each suggestions as place, i (`${place.latitude},${place.longitude}`)}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <li
+                id="city-{i}"
+                role="option"
+                aria-selected={i === active}
+                class:active={i === active}
+                onmousedown={(e) => e.preventDefault()}
+                onclick={() => choose(place)}
+                onmouseenter={() => (active = i)}
+              >
+                <span class="primary">{place.name}</span>
+                <span class="secondary">{place.detail}</span>
+              </li>
+            {/each}
+          </ul>
+        {:else if suggestions}
+          <p class="none">Aucune ville trouvée.</p>
+        {/if}
       </li>
     </ul>
     {#if cityError}<p class="note warn">{cityError}</p>{/if}
@@ -183,6 +279,50 @@ async function submitCity(e: SubmitEvent) {
     font-weight: var(--weight-bold);
   }
 
+  /* Thème : trois choix côte à côte, chacun avec un aperçu. */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .segmented button {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 8px 8px;
+    border-radius: var(--radius);
+    background: var(--view-bg);
+    box-shadow: 0 0 0 1px var(--border);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .segmented button[aria-checked="true"] {
+    box-shadow: 0 0 0 2px var(--accent-bg);
+    color: var(--accent);
+  }
+
+  .swatch {
+    width: 100%;
+    height: 36px;
+    border-radius: var(--radius-s);
+    box-shadow: inset 0 0 0 1px rgb(128 128 136 / 0.3);
+  }
+
+  .swatch.light {
+    background: linear-gradient(#ffffff 0 30%, #f0f0f3 30%);
+  }
+
+  .swatch.dark {
+    background: linear-gradient(#1e1e21 0 30%, #26262a 30%);
+  }
+
+  .swatch.system {
+    background:
+      linear-gradient(135deg, transparent 50%, #26262a 50%),
+      linear-gradient(#ffffff 0 30%, #f0f0f3 30%);
+  }
+
   /* Liste encadrée, comme les « boxed lists » d'Adwaita. */
   .box {
     list-style: none;
@@ -194,7 +334,7 @@ async function submitCity(e: SubmitEvent) {
     overflow: hidden;
   }
 
-  .box li {
+  .box > li {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -202,7 +342,7 @@ async function submitCity(e: SubmitEvent) {
     padding: 8px 12px;
   }
 
-  .box li + li {
+  .box > li + li {
     border-top: 1px solid var(--border);
   }
 
@@ -250,11 +390,11 @@ async function submitCity(e: SubmitEvent) {
     font-weight: var(--weight-semibold);
   }
 
-  .box li.add {
+  .box > li.add {
     padding: 4px;
   }
 
-  .box li.add:has(.text) {
+  .box > li.add:has(.text) {
     padding: 8px 12px;
   }
 
@@ -267,15 +407,41 @@ async function submitCity(e: SubmitEvent) {
     font-weight: var(--weight-medium);
   }
 
-  form {
-    flex: 1;
-    display: flex;
-    gap: 8px;
+  .box > li.city {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
 
-  form input {
-    flex: 1;
-    min-width: 0;
+  .suggestions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .suggestions li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-s);
+    cursor: pointer;
+  }
+
+  .suggestions li.active {
+    background: var(--hover);
+  }
+
+  .suggestions .secondary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .none {
+    margin: 0 10px;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
   }
 
   .note {

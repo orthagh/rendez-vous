@@ -69,8 +69,14 @@
   text-rendering: optimizeLegibility;
 }
 
+/* Thème : celui du système, sauf choix contraire dans les préférences
+ * (attribut data-theme sur <html>, voir lib/theme.ts). */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --accent: #8cbcf3;
     --accent-bg: #3584e4;
     --accent-fg: #ffffff;
@@ -101,6 +107,39 @@
     --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.35);
     --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 48px rgb(0 0 0 / 0.5);
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent: #8cbcf3;
+  --accent-bg: #3584e4;
+  --accent-fg: #ffffff;
+  --window-bg: #1b1b1e;
+  --view-bg: #1e1e21;
+  --headerbar-bg: #1e1e21;
+  --sidebar-bg: #26262a;
+  --card-bg: #2a2a2e;
+  --dialog-bg: #303034;
+  --popover-bg: #303034;
+  --entry-bg: #36363b;
+  --fg: #f4f4f6;
+  --fg-dim: #b4b4bd;
+  --fg-faint: #85858f;
+  --border: #323237;
+  --border-strong: #45454c;
+  --hover: rgb(255 255 255 / 0.06);
+  --active: rgb(255 255 255 / 0.12);
+  --selected: rgb(120 174 237 / 0.2);
+  --today-bg: rgb(120 174 237 / 0.12);
+  --weekend-bg: rgb(255 255 255 / 0.016);
+  --scrollbar: rgb(255 255 255 / 0.22);
+  --switch-off: rgb(255 255 255 / 0.2);
+  --error: #ff8a78;
+  --warning: #f5d65c;
+  --now: #ff5a52;
+  --backdrop: rgb(0 0 0 / 0.45);
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.35);
+  --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 48px rgb(0 0 0 / 0.5);
 }
 
 *,

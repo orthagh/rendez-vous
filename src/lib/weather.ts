@@ -8,6 +8,8 @@ export interface WeatherPlace {
   name: string;
   latitude: number;
   longitude: number;
+  /** Département, région, pays (« Gers, Occitanie, France »). */
+  detail?: string;
 }
 
 export type WeatherKind = "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm";
@@ -84,15 +86,55 @@ export function savePlace(place: WeatherPlace | null): void {
   localStorage.removeItem(CACHE_KEY);
 }
 
-/** Cherche une ville ; `null` si rien ne correspond. */
-export async function findPlace(name: string): Promise<WeatherPlace | null> {
+/** Ville proposée pendant la saisie, avec de quoi la distinguer de ses homonymes. */
+export interface PlaceSuggestion extends WeatherPlace {
+  detail: string;
+}
+
+interface GeocodingResult {
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  admin2?: string;
+  country?: string;
+}
+
+/** Libellé secondaire d'une ville : département, région, pays, sans doublon. */
+export function placeDetail(r: Omit<GeocodingResult, "latitude" | "longitude">): string {
+  const parts = [r.admin2, r.admin1, r.country].filter((p): p is string => !!p && p !== r.name);
+  return [...new Set(parts)].join(", ");
+}
+
+/** Villes et villages dont le nom commence par `query` (2 lettres au moins). */
+export async function searchPlaces(query: string, count = 8): Promise<PlaceSuggestion[]> {
+  const name = query.trim();
+  if (name.length < 2) return [];
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.search = new URLSearchParams({ name: name.trim(), count: "1", language: "fr", format: "json" }).toString();
+  url.search = new URLSearchParams({ name, count: String(count), language: "fr", format: "json" }).toString();
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Recherche de ville impossible (${res.status})`);
-  const data = (await res.json()) as { results?: { name: string; latitude: number; longitude: number }[] };
-  const first = data.results?.[0];
-  return first ? { name: first.name, latitude: first.latitude, longitude: first.longitude } : null;
+  const data = (await res.json()) as { results?: GeocodingResult[] };
+  return (data.results ?? []).map((r) => ({
+    name: r.name,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    detail: placeDetail(r),
+  }));
+}
+
+/** Quelques villes pour le mode démo (pas de réseau). */
+const DEMO_PLACES: PlaceSuggestion[] = [
+  { name: "Paris", detail: "Paris, Île-de-France, France", latitude: 48.85, longitude: 2.35 },
+  { name: "Lyon", detail: "Rhône, Auvergne-Rhône-Alpes, France", latitude: 45.75, longitude: 4.85 },
+  { name: "Lille", detail: "Nord, Hauts-de-France, France", latitude: 50.63, longitude: 3.06 },
+  { name: "Saint-Malo", detail: "Ille-et-Vilaine, Bretagne, France", latitude: 48.65, longitude: -2.01 },
+  { name: "Saint-Martin", detail: "Gers, Occitanie, France", latitude: 43.66, longitude: 0.36 },
+];
+
+export function demoPlaces(query: string): PlaceSuggestion[] {
+  const q = query.trim().toLowerCase();
+  return q.length < 2 ? [] : DEMO_PLACES.filter((p) => p.name.toLowerCase().startsWith(q));
 }
 
 /** Prévisions sur 16 jours, depuis le cache s'il est récent. */
