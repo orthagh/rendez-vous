@@ -7,7 +7,7 @@ default-members = ["crates/*", "src-tauri"]
 version = "0.1.0" # x-release-please-version
 edition = "2024"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/OWNER/rendez-vous"
+repository = "https://github.com/orthagh/rendez-vous"
 publish = false
 
 [workspace.lints.rust]

@@ -54,6 +54,16 @@
       "wix": {
         "language": ["fr-FR", "en-US"]
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ1QUY1Qzg2NzRGODhBMjAKUldRZ2l2aDBobHl2UlFVcG9UeUY1QkJDdUI1OEJ1eEhSd3NLY0FUb0g2K0hoeTZyaW9QREZmcWYK",
+      "endpoints": ["https://github.com/orthagh/rendez-vous/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

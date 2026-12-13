@@ -29,3 +29,6 @@ thiserror = "2.0.21"
 
 [lints]
 workspace = true
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-updater = "2.14.1"

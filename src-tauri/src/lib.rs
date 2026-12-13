@@ -106,6 +106,11 @@ pub fn run() {
         }
     }));
 
+    // Mises à jour signées (clé publique dans tauri.conf.json). L'interface
+    // de mise à jour arrive au jalon M2.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
     let result = builder
         .plugin(
             tauri_plugin_log::Builder::default()
