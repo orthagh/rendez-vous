@@ -283,6 +283,24 @@ fn sync_status(app: AppHandle) -> SyncStatus {
     sync::current(&app)
 }
 
+/// Résultats de recherche affichés au plus.
+const SEARCH_LIMIT: usize = 100;
+
+#[tauri::command]
+async fn search_events(state: State<'_, AppState>, query: String) -> CommandResult<Vec<Event>> {
+    with_store(&state, move |store| {
+        Ok(store
+            .search_events(&query, Timestamp::now(), SEARCH_LIMIT)?
+            .into_iter()
+            .map(|mut e| {
+                e.conference = meeting::detect(&e);
+                e
+            })
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 async fn events_between(
     state: State<'_, AppState>,
@@ -381,6 +399,7 @@ pub fn run() {
             sync_status,
             calendars,
             events_between,
+            search_events,
             set_calendar_visible,
             editing::create_event,
             editing::update_event,

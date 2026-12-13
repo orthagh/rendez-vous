@@ -32,7 +32,7 @@ test("masque un agenda depuis la barre latérale", async ({ page, viewport }) =>
 
 test("ouvre le détail d'une réunion avec un bouton Rejoindre", async ({ page }) => {
   if (!(await page.locator("aside").isVisible())) {
-    await page.getByRole("button", { name: "Afficher ou masquer la barre latérale" }).click();
+    await page.getByRole("button", { name: "Afficher la barre latérale" }).click();
   }
   await page
     .locator("aside")
@@ -56,10 +56,10 @@ test("passe en vue semaine et place les événements dans la grille horaire", as
   await expect(meeting).toContainText("10:00 – 10:30");
 });
 
-test("vue agenda et description assainie", async ({ page }) => {
-  await page.getByRole("radio", { name: /Agenda/ }).click();
+test("recherche, sans accents, et description assainie", async ({ page }) => {
+  await page.getByRole("searchbox", { name: "Rechercher un événement" }).fill("atelier planif");
   await page
-    .getByLabel("Agenda", { exact: true })
+    .getByLabel("Résultats de recherche")
     .getByRole("button", { name: /Atelier planification/ })
     .click();
   const dialog = page.getByRole("dialog");
@@ -84,17 +84,16 @@ test("crée, modifie puis supprime un événement", async ({ page }) => {
   await editor.getByRole("button", { name: "Créer" }).click();
   await expect(editor).toBeHidden();
 
-  await page.getByRole("radio", { name: /Agenda/ }).click();
-  await page.getByRole("button", { name: "Changer de date" }).click();
-  await page.locator("#date-jump input[type=date]").fill("2026-12-16");
-  const item = page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Coiffeur/ });
+  await page.getByRole("searchbox", { name: "Rechercher un événement" }).fill("coiffeur");
+  const results = page.getByLabel("Résultats de recherche");
+  const item = results.getByRole("button", { name: /Coiffeur/ });
   await expect(item).toContainText("14:00 – 15:00");
 
   await item.click();
   await page.getByRole("dialog").getByRole("button", { name: "Modifier" }).click();
   await page.getByRole("dialog").getByLabel("Titre").fill("Coiffeur (déplacé)");
   await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
-  const renamed = page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Coiffeur \(déplacé\)/ });
+  const renamed = results.getByRole("button", { name: /Coiffeur \(déplacé\)/ });
   await expect(renamed).toBeVisible();
 
   await renamed.click();
@@ -105,8 +104,8 @@ test("crée, modifie puis supprime un événement", async ({ page }) => {
 });
 
 test("l'agenda de ma femme est en lecture seule", async ({ page }) => {
-  await page.getByRole("radio", { name: /Agenda/ }).click();
-  await page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Yoga/ }).click();
+  await page.getByRole("searchbox", { name: "Rechercher un événement" }).fill("yoga");
+  await page.getByLabel("Résultats de recherche").getByRole("button", { name: /Yoga/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Modifier" })).toHaveCount(0);
 });
@@ -127,4 +126,57 @@ test("la barre latérale se masque en fenêtre étroite", async ({ page }) => {
   await expect(page.locator("aside")).toBeHidden();
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect(page.locator("aside")).toBeVisible();
+});
+
+test("vues trimestre et année", async ({ page }) => {
+  await page.keyboard.press("r");
+  await expect(page.getByLabel("Vue du trimestre")).toBeVisible();
+  await expect(page.getByLabel("Vue du trimestre").locator("section")).toHaveCount(3);
+  await page.keyboard.press("a");
+  const year = page.getByLabel("Vue de l'année");
+  await expect(year.locator("section")).toHaveCount(12);
+  // Un jour de l'année ouvre la vue Jour.
+  await year.getByRole("button", { name: /15 janvier/ }).click();
+  await expect(page.getByRole("grid", { name: "Vue du jour" })).toBeVisible();
+});
+
+test("les lieux de travail restent discrets", async ({ page }) => {
+  await page.keyboard.press("s");
+  await expect(
+    page
+      .getByRole("columnheader")
+      .getByTitle(/Lieu de travail/)
+      .first(),
+  ).toBeVisible();
+  // Pas de bandeau « Journée » pour eux.
+  await expect(page.locator(".allday").getByRole("button", { name: /Bureau|Domicile/ })).toHaveCount(0);
+});
+
+test("trace un créneau à la souris pour créer un événement", async ({ page }) => {
+  await page.keyboard.press("j");
+  const column = page.locator(".column").first();
+  await column.scrollIntoViewIfNeeded();
+  const box = await column.boundingBox();
+  if (!box) throw new Error("colonne introuvable");
+  // 48 px par heure : de 14:00 à 16:00, à partir du haut de la colonne.
+  await page.mouse.move(box.x + 20, box.y + 14 * 48 + 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y + 15 * 48, { steps: 4 });
+  await page.mouse.move(box.x + 20, box.y + 16 * 48 + 2, { steps: 4 });
+  await page.mouse.up();
+  const editor = page.getByRole("dialog");
+  await expect(editor.getByLabel("Heure de début")).toHaveValue("14:00");
+  await expect(editor.getByLabel("Heure de fin")).toHaveValue("16:00");
+});
+
+test("replie les agendas d'un compte", async ({ page, viewport }) => {
+  test.skip((viewport?.width ?? 0) < 720, "barre latérale en surimpression en mode étroit");
+  const perso = page.getByLabel("Perso", { exact: true });
+  await expect(perso).toBeVisible();
+  await page.getByRole("button", { name: "moi@example.com", exact: true }).click();
+  await expect(perso).toBeHidden();
+  await page.reload();
+  await expect(perso).toBeHidden();
+  await page.getByRole("button", { name: "moi@example.com", exact: true }).click();
+  await expect(perso).toBeVisible();
 });

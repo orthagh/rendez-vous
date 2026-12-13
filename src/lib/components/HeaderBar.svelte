@@ -3,6 +3,7 @@ import type { ViewKind } from "../dates";
 import type { SyncStatus } from "../types";
 import DateJump from "./DateJump.svelte";
 import Icon from "./Icon.svelte";
+import WindowControls from "./WindowControls.svelte";
 
 interface Props {
   title: string;
@@ -10,6 +11,10 @@ interface Props {
   view: ViewKind;
   demo: boolean;
   sync: SyncStatus | null;
+  /** Barre latérale visible : ses boutons et le titre y sont déjà. */
+  sidebarOpen: boolean;
+  query: string;
+  onQuery: (query: string) => void;
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
@@ -26,6 +31,9 @@ const {
   view,
   demo,
   sync,
+  sidebarOpen,
+  query,
+  onQuery,
   onPrevious,
   onNext,
   onToday,
@@ -40,7 +48,8 @@ const views: { kind: ViewKind; label: string; key: string }[] = [
   { kind: "day", label: "Jour", key: "J" },
   { kind: "week", label: "Semaine", key: "S" },
   { kind: "month", label: "Mois", key: "M" },
-  { kind: "agenda", label: "Agenda", key: "A" },
+  { kind: "quarter", label: "Trimestre", key: "R" },
+  { kind: "year", label: "Année", key: "A" },
 ];
 
 const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -54,34 +63,65 @@ const syncLabel = $derived.by(() => {
 const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_reauth.length > 0));
 </script>
 
-<header>
-  <div class="start">
-    <button aria-label="Afficher ou masquer la barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
-    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
-    <button onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
+<header data-tauri-drag-region>
+  {#if !sidebarOpen}
+    <div class="group" data-tauri-drag-region>
+      <button aria-label="Afficher la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+      <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+    </div>
+  {/if}
+  <div class="group nav" data-tauri-drag-region>
+    <button class="today" onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
       <span class="today-label">Aujourd'hui</span><span class="today-icon"><Icon name="calendar" /></span>
     </button>
     <button aria-label="Période précédente" title="Période précédente (Page précédente)" class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
     <button aria-label="Période suivante" title="Période suivante (Page suivante)" class="icon-only" onclick={onNext}><Icon name="next" /></button>
   </div>
-  <div class="center"><DateJump {title} {focus} {onPick} /></div>
-  <div class="end">
+  {#if !sidebarOpen}
+    <div class="title"><DateJump {title} {focus} {onPick} /></div>
+  {/if}
+  <div class="spacer" data-tauri-drag-region></div>
+  <div class="group end" data-tauri-drag-region>
     {#if demo}<span class="badge" title="Hors de Tauri : données fictives">Démo</span>{/if}
+    <label class="search">
+      <Icon name="search" size={15} />
+      <input
+        id="search"
+        class="entry"
+        type="search"
+        placeholder="Rechercher"
+        aria-label="Rechercher un événement"
+        title="Rechercher (Ctrl+F)"
+        autocomplete="off"
+        spellcheck="false"
+        value={query}
+        oninput={(e) => onQuery(e.currentTarget.value)}
+        onkeydown={(e) => {
+          if (e.key === "Escape") {
+            onQuery("");
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
     <div class="switcher" role="radiogroup" aria-label="Vue">
       {#each views as v (v.kind)}
         <button
           role="radio"
-          aria-checked={view === v.kind}
-          class:active={view === v.kind}
+          aria-checked={view === v.kind && !query}
+          class:active={view === v.kind && !query}
           title="{v.label} ({v.key})"
-          onclick={() => onView(v.kind)}
+          onclick={() => {
+            onQuery("");
+            onView(v.kind);
+          }}
         >
           <span class="full">{v.label}</span><span class="short" aria-hidden="true">{v.key}</span>
         </button>
       {/each}
     </div>
     <button
-      class="sync"
+      class="sync icon-only"
       class:running={sync?.running}
       class:problem={syncProblem}
       aria-label={syncLabel}
@@ -92,55 +132,92 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
       <Icon name="refresh" />
     </button>
   </div>
+  <WindowControls />
 </header>
 
 <style>
   header {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
     gap: 8px;
-    height: 48px;
-    padding: 0 8px;
+    height: var(--header-height);
+    padding-left: 10px;
     background: var(--headerbar-bg);
     border-bottom: 1px solid var(--border);
   }
 
-  .start,
-  .end {
+  .group {
     display: flex;
     align-items: center;
     gap: 2px;
     min-width: 0;
   }
 
-  .end {
-    justify-self: end;
-    gap: 6px;
+  .nav .today {
+    font-weight: var(--weight-medium);
+    padding-inline: 12px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    margin-right: 6px;
   }
 
-  .center {
+  .title {
     min-width: 0;
+  }
+
+  .spacer {
+    flex: 1;
+    align-self: stretch;
+  }
+
+  .end {
+    gap: 8px;
+  }
+
+  .search {
+    position: relative;
     display: flex;
-    justify-content: center;
+    align-items: center;
+    color: var(--fg-dim);
+  }
+
+  .search :global(svg) {
+    position: absolute;
+    left: 10px;
+    pointer-events: none;
+  }
+
+  .search input {
+    width: 200px;
+    padding-left: 32px;
+    transition: width 160ms var(--ease);
+  }
+
+  .search input:focus {
+    width: 260px;
   }
 
   .switcher {
     display: flex;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--hover);
+    padding: 3px;
+    border-radius: var(--radius);
+    background: var(--entry-bg);
   }
 
   .switcher button {
-    padding: 4px 10px;
-    font-size: 13px;
+    min-height: 28px;
+    padding: 3px 12px;
+    font-size: var(--text-s);
+    font-weight: var(--weight-medium);
+    color: var(--fg-dim);
   }
 
   .switcher button.active {
     background: var(--view-bg);
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgb(0 0 6 / 0.15);
+    color: var(--fg);
+    font-weight: var(--weight-semibold);
+    box-shadow:
+      0 1px 2px rgb(0 0 6 / 0.12),
+      0 0 0 1px rgb(0 0 6 / 0.04);
   }
 
   .short,
@@ -148,16 +225,11 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     display: none;
   }
 
-  .sync {
-    font-size: 16px;
-    line-height: 1;
-  }
-
   .sync.problem {
     color: var(--warning);
   }
 
-  .sync.running {
+  .sync.running :global(svg) {
     animation: spin 1s linear infinite;
   }
 
@@ -170,13 +242,13 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   .badge {
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     background: var(--today-bg);
     color: var(--accent);
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 1100px) {
     .full {
       display: none;
     }
@@ -184,19 +256,21 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     .short {
       display: inline;
     }
-  }
 
-  /* Téléphone ou fenêtre réduite : le titre prend la place restante. */
-  @media (max-width: 560px) {
-    header {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 4px;
-      padding: 0 4px;
+    .switcher button {
+      padding-inline: 9px;
     }
 
-    button,
-    .switcher button {
-      padding: 4px 6px;
+    .search input {
+      width: 150px;
+    }
+  }
+
+  /* Fenêtre réduite : la recherche se replie en icône et s'ouvre au focus. */
+  @media (max-width: 720px) {
+    header {
+      gap: 4px;
+      padding-left: 4px;
     }
 
     .badge,
@@ -206,6 +280,32 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
 
     .today-icon {
       display: inline-flex;
+    }
+
+    .nav .today {
+      padding-inline: 6px;
+      box-shadow: none;
+      margin-right: 0;
+    }
+
+    .search input {
+      width: 34px;
+      padding-right: 0;
+      color: transparent;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .search input::placeholder {
+      color: transparent;
+    }
+
+    .search input:focus,
+    .search input:not(:placeholder-shown) {
+      width: 160px;
+      color: inherit;
+      background: var(--entry-bg);
+      cursor: text;
     }
   }
 </style>

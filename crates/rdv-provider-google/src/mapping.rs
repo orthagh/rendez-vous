@@ -4,7 +4,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use rdv_core::meeting::{Conference, ConferenceKind};
 use rdv_core::model::{
-    AccessRole, Calendar, Event, EventDraft, EventStatus, EventTime, ReminderPolicy,
+    AccessRole, Calendar, Event, EventDraft, EventKind, EventStatus, EventTime, ReminderPolicy,
 };
 use rdv_core::{AccountId, CalendarId, EventId};
 
@@ -151,6 +151,12 @@ pub fn event(calendar: &CalendarId, raw: &api::Event) -> Result<Event, MappingEr
         start,
         end,
         status,
+        kind: match raw.event_type.as_deref() {
+            Some("workingLocation") => EventKind::WorkingLocation,
+            Some("outOfOffice") => EventKind::OutOfOffice,
+            Some("focusTime") => EventKind::FocusTime,
+            _ => EventKind::Default,
+        },
         conference: conference(raw),
         reminders,
         recurring_event_id: raw.recurring_event_id.clone().map(EventId::new),
@@ -302,6 +308,17 @@ mod tests {
         assert_eq!(e.reminders.overrides, [5]);
         assert!(!e.reminders.use_default);
         assert!(e.updated.is_some());
+    }
+
+    #[test]
+    fn maps_working_location_kind() {
+        let raw: api::Event = serde_json::from_str(
+            r#"{"id":"wl","summary":"Domicile","eventType":"workingLocation","start":{"date":"2026-12-14"},"end":{"date":"2026-12-15"}}"#,
+        )
+        .unwrap();
+        let e = event(&calendar_key(&account(), "primary"), &raw).unwrap();
+        assert_eq!(e.kind, EventKind::WorkingLocation);
+        assert_eq!(e.title, "Domicile");
     }
 
     #[test]

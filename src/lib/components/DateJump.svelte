@@ -7,9 +7,11 @@ interface Props {
   title: string;
   focus: Date;
   onPick: (day: Date) => void;
+  /** `large` : titre de la barre d'en-tête ; `compact` : mini-calendrier. */
+  size?: "large" | "compact";
 }
 
-const { title, focus, onPick }: Props = $props();
+const { title, focus, onPick, size = "large" }: Props = $props();
 
 let popover: HTMLDivElement | undefined = $state();
 let year = $state(0);
@@ -41,7 +43,7 @@ function onDateInput(e: Event) {
 }
 </script>
 
-<h1>
+<h1 class={size}>
   <button class="title" popovertarget="date-jump" aria-label="Changer de date : {title}" title="Changer de date (G)">
     <span class="text">{title}</span>
     <span class="chevron"><Icon name="chevron-down" size={12} /></span>
@@ -79,7 +81,7 @@ function onDateInput(e: Event) {
     margin: 0;
     min-width: 0;
     display: flex;
-    justify-content: center;
+    font-size: inherit;
   }
 
   .title {
@@ -88,8 +90,18 @@ function onDateInput(e: Event) {
     align-items: center;
     gap: 6px;
     max-width: 100%;
-    font-size: 15px;
-    font-weight: 700;
+    padding-inline: 8px;
+  }
+
+  .large .title {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.015em;
+  }
+
+  .compact .title {
+    font-size: var(--text-m);
+    font-weight: var(--weight-semibold);
   }
 
   .text {
@@ -103,7 +115,7 @@ function onDateInput(e: Event) {
   }
 
   .chevron {
-    font-size: 11px;
+    display: inline-flex;
     color: var(--fg-dim);
   }
 
@@ -111,7 +123,7 @@ function onDateInput(e: Event) {
     position-anchor: --date-jump;
     position-area: bottom;
     margin: 6px 0 0;
-    width: 260px;
+    width: 264px;
     padding: 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-l);
@@ -140,7 +152,7 @@ function onDateInput(e: Event) {
 
   .months button.now {
     color: var(--accent);
-    font-weight: 700;
+    font-weight: var(--weight-bold);
   }
 
   .months button.current {
@@ -157,12 +169,10 @@ function onDateInput(e: Event) {
   input[type="date"] {
     flex: 1;
     min-width: 0;
-    font: inherit;
-    color: inherit;
     padding: 5px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--view-bg);
+    border: none;
+    border-radius: var(--radius-s);
+    background: var(--entry-bg);
     color-scheme: inherit;
   }
 </style>

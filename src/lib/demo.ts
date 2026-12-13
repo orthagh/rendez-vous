@@ -67,6 +67,16 @@ export function demoEvents(today: Date): CalEvent[] {
       location: "Cabinet du centre",
     },
     { ...base, id: "3", calendar_id: "femme", title: "Yoga", start: at(2, 19), end: at(2, 20) },
+    // Lieux de travail, affichés discrètement comme dans Google Agenda.
+    ...[0, 1, 2, 3, 4].map((d) => ({
+      ...base,
+      id: `lieu-${d}`,
+      calendar_id: "pro",
+      title: d % 2 === 0 ? "Bureau" : "Domicile",
+      kind: "working_location" as const,
+      start: allDay(d),
+      end: allDay(d + 1),
+    })),
     { ...base, id: "4", calendar_id: "perso", title: "Week-end chez les parents", start: allDay(4), end: allDay(6) },
     {
       ...base,

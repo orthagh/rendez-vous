@@ -92,6 +92,18 @@ fn fallback_midnight_utc(date: Date) -> Timestamp {
         .map_or(Timestamp::UNIX_EPOCH, |z: ZonedDateTime| z.timestamp())
 }
 
+/// Nature d'un événement : les lieux de travail (« Bureau », « Domicile »),
+/// absences et temps de concentration s'affichent plus discrètement.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    #[default]
+    Default,
+    WorkingLocation,
+    OutOfOffice,
+    FocusTime,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EventStatus {
@@ -137,6 +149,8 @@ pub struct Event {
     pub start: EventTime,
     pub end: EventTime,
     pub status: EventStatus,
+    #[serde(default)]
+    pub kind: EventKind,
     /// Visio déclarée par le fournisseur (ex. Google Meet).
     pub conference: Option<Conference>,
     pub reminders: ReminderPolicy,

@@ -8,13 +8,16 @@ use std::sync::{Mutex, MutexGuard};
 
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
-use rdv_core::ports::{EventChange, EventStore, StoreError, SyncBatch, SyncCursor};
+use rdv_core::ports::{
+    EventChange, EventStore, StoreError, SyncBatch, SyncCursor, event_search_text, search_key,
+};
 use rdv_core::{Account, AccountId, Calendar, CalendarId, Event, EventId, EventStatus};
 use rusqlite::{Connection, OptionalExtension, params};
 
 /// Migrations, appliquées dans l'ordre ; `PRAGMA user_version` mémorise la
 /// dernière appliquée. Ne jamais modifier une migration publiée.
-const MIGRATIONS: &[&str] = &[r"
+const MIGRATIONS: &[&str] = &[
+    r"
     CREATE TABLE accounts (
         id   TEXT PRIMARY KEY,
         json TEXT NOT NULL
@@ -38,12 +41,27 @@ const MIGRATIONS: &[&str] = &[r"
         calendar_id TEXT PRIMARY KEY,
         cursor      TEXT NOT NULL
     );
-"];
+",
+    r"
+    -- Recherche plein texte simple, et nature des événements : on oublie les
+    -- curseurs pour forcer une synchronisation complète qui remplit les deux.
+    ALTER TABLE events ADD COLUMN search TEXT NOT NULL DEFAULT '';
+    DELETE FROM sync_cursors;
+",
+];
 
 #[derive(Debug)]
 pub struct SqliteStore {
     conn: Mutex<Connection>,
 }
+
+const UPSERT_EVENT: &str = "INSERT INTO events (calendar_id, id, start_key, end_key, json, search)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+     ON CONFLICT (calendar_id, id) DO UPDATE SET
+        start_key = excluded.start_key,
+        end_key = excluded.end_key,
+        json = excluded.json,
+        search = excluded.search";
 
 fn err(e: impl std::fmt::Display) -> StoreError {
     StoreError(e.to_string())
@@ -283,18 +301,14 @@ impl EventStore for SqliteStore {
         let json = serde_json::to_string(event).map_err(err)?;
         self.conn()?
             .execute(
-                "INSERT INTO events (calendar_id, id, start_key, end_key, json)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
-                 ON CONFLICT (calendar_id, id) DO UPDATE SET
-                    start_key = excluded.start_key,
-                    end_key = excluded.end_key,
-                    json = excluded.json",
+                UPSERT_EVENT,
                 params![
                     event.calendar_id.as_str(),
                     event.id.as_str(),
                     start,
                     end,
-                    json
+                    json,
+                    event_search_text(event)
                 ],
             )
             .map_err(err)?;
@@ -320,16 +334,7 @@ impl EventStore for SqliteStore {
                 .map_err(err)?;
         }
         {
-            let mut upsert = tx
-                .prepare(
-                    "INSERT INTO events (calendar_id, id, start_key, end_key, json)
-                     VALUES (?1, ?2, ?3, ?4, ?5)
-                     ON CONFLICT (calendar_id, id) DO UPDATE SET
-                        start_key = excluded.start_key,
-                        end_key = excluded.end_key,
-                        json = excluded.json",
-                )
-                .map_err(err)?;
+            let mut upsert = tx.prepare(UPSERT_EVENT).map_err(err)?;
             let mut delete = tx
                 .prepare("DELETE FROM events WHERE calendar_id = ?1 AND id = ?2")
                 .map_err(err)?;
@@ -342,7 +347,14 @@ impl EventStore for SqliteStore {
                         let (start, end) = time_key(e);
                         let json = serde_json::to_string(e).map_err(err)?;
                         upsert
-                            .execute(params![cal, e.id.as_str(), start, end, json])
+                            .execute(params![
+                                cal,
+                                e.id.as_str(),
+                                start,
+                                end,
+                                json,
+                                event_search_text(e)
+                            ])
                             .map_err(err)?;
                     }
                     EventChange::Removed(id) => {
@@ -379,6 +391,39 @@ impl EventStore for SqliteStore {
             .map_err(err)?;
         let rows = stmt
             .query_map(params![from, to], |row| row.get::<_, String>(0))
+            .map_err(err)?;
+        rows.map(|json| decode(&json.map_err(err)?)).collect()
+    }
+
+    fn search_events(
+        &self,
+        query: &str,
+        near: Timestamp,
+        limit: usize,
+    ) -> Result<Vec<Event>, StoreError> {
+        let needle = search_key(query.trim());
+        if needle.is_empty() {
+            return Ok(Vec::new());
+        }
+        let pattern = format!(
+            "%{}%",
+            needle
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        );
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT json FROM events WHERE search LIKE ?1 ESCAPE '\\'
+                 ORDER BY abs(start_key - ?2) LIMIT ?3",
+            )
+            .map_err(err)?;
+        let rows = stmt
+            .query_map(params![pattern, near.as_second(), limit], |row| {
+                row.get::<_, String>(0)
+            })
             .map_err(err)?;
         rows.map(|json| decode(&json.map_err(err)?)).collect()
     }
@@ -421,6 +466,7 @@ mod tests {
             reminders: ReminderPolicy::calendar_default(),
             recurring_event_id: None,
             html_link: None,
+            kind: rdv_core::model::EventKind::Default,
             etag: Some("\"1\"".into()),
             updated: None,
         }
@@ -660,6 +706,46 @@ mod tests {
                 .unwrap(),
             []
         );
+    }
+
+    #[test]
+    fn search_ignores_case_and_accents_and_prefers_nearby_events() {
+        let store = SqliteStore::open_in_memory().unwrap();
+        let mut far = event(
+            "loin",
+            at("2020-01-01T09:00:00Z"),
+            at("2020-01-01T10:00:00Z"),
+        );
+        far.title = "Réunion d'équipe".into();
+        let mut near = event(
+            "proche",
+            at("2026-12-14T09:00:00Z"),
+            at("2026-12-14T10:00:00Z"),
+        );
+        near.title = "Point".into();
+        near.location = Some("Salle des RÉUNIONS".into());
+        let mut other = event(
+            "autre",
+            at("2026-12-14T11:00:00Z"),
+            at("2026-12-14T12:00:00Z"),
+        );
+        other.title = "100% _jokers_".into();
+        for e in [&far, &near, &other] {
+            store.put_event(e).unwrap();
+        }
+        let ids = |q: &str, limit| {
+            store
+                .search_events(q, ts("2026-12-13T00:00:00Z"), limit)
+                .unwrap()
+                .into_iter()
+                .map(|e| e.id.as_str().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids("reunion", 10), ["proche", "loin"]);
+        assert_eq!(ids("REUNION", 1), ["proche"]);
+        assert_eq!(ids("%", 10), ["autre"]);
+        assert_eq!(ids("_j", 10), ["autre"]);
+        assert_eq!(ids("  ", 10), Vec::<String>::new());
     }
 
     #[test]

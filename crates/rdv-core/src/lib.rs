@@ -16,6 +16,6 @@ pub mod sync;
 pub use ids::{AccountId, CalendarId, EventId};
 pub use meeting::{Conference, ConferenceKind};
 pub use model::{
-    AccessRole, Account, Calendar, Event, EventDraft, EventStatus, EventTime, ProviderKind,
-    ReminderPolicy,
+    AccessRole, Account, Calendar, Event, EventDraft, EventKind, EventStatus, EventTime,
+    ProviderKind, ReminderPolicy,
 };

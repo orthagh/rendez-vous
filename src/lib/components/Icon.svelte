@@ -16,6 +16,11 @@ const paths = {
   external: '<path d="M9 2.75h4.25V7M13 3 7.5 8.5"/><path d="M11.25 9.5v3.75h-8.5v-8.5H6.5"/>',
   calendar:
     '<rect x="1.75" y="2.75" width="12.5" height="11.5" rx="2"/><path d="M1.75 6.25h12.5M5 1.5v2.5M11 1.5v2.5"/>',
+  search: '<circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.5 3.5"/>',
+  pin: '<path d="M8 14.25s4.75-4.3 4.75-7.75a4.75 4.75 0 0 0-9.5 0c0 3.45 4.75 7.75 4.75 7.75Z"/>',
+  home: '<path d="M2.5 7.25 8 2.75l5.5 4.5V13.25h-11Z"/><path d="M6.5 13.25v-3.5h3v3.5"/>',
+  building:
+    '<rect x="3" y="2.25" width="10" height="11.5" rx="1"/><path d="M6 5h1M9 5h1M6 7.75h1M9 7.75h1M7 13.75v-2.5h2v2.5"/>',
   account: '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14a5.25 5.25 0 0 1 10.5 0"/>',
 } as const;
 

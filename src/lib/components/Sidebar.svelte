@@ -21,6 +21,8 @@ interface Props {
   onAddAccount: () => void;
   onCancelLogin: () => void;
   onRemoveAccount: (id: string) => void;
+  onToggleSidebar: () => void;
+  onNew: () => void;
 }
 
 const {
@@ -39,13 +41,15 @@ const {
   onAddAccount,
   onCancelLogin,
   onRemoveAccount,
+  onToggleSidebar,
+  onNew,
 }: Props = $props();
 
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 const soon = $derived(
   upcoming
-    .filter((e) => e.status !== "cancelled")
+    .filter((e) => e.status !== "cancelled" && e.kind !== "working_location")
     .toSorted((a, b) => startDate(a).getTime() - startDate(b).getTime())
     .slice(0, 8),
 );
@@ -62,14 +66,38 @@ const groups = $derived(
 
 /** Compte dont on attend la confirmation de retrait. */
 let confirmRemove = $state<string | null>(null);
+
+/** Sections repliées (« À venir » ou identifiant de compte), mémorisées. */
+const COLLAPSED_KEY = "rendez-vous.collapsed";
+let collapsed = $state<Set<string>>(new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]") as string[]));
+
+function toggleSection(id: string) {
+  const next = new Set(collapsed);
+  if (!next.delete(id)) next.add(id);
+  collapsed = next;
+  localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
+}
 </script>
 
 <aside>
+  <div class="top" data-tauri-drag-region>
+    <button aria-label="Masquer la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+    <span class="app" data-tauri-drag-region>Rendez-vous</span>
+    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+  </div>
+
+  <div class="content">
   <MiniCalendar {focus} visible={visibleDays} busy={busyDays} {onPick} />
 
   <section>
-    <h2>À venir</h2>
-    {#if soon.length === 0}
+    <h2>
+      <button class="section" aria-expanded={!collapsed.has("upcoming")} onclick={() => toggleSection("upcoming")}>
+        <span class="caret"><Icon name="chevron-down" size={12} /></span>À venir
+      </button>
+    </h2>
+    {#if collapsed.has("upcoming")}
+      <!-- replié -->
+    {:else if soon.length === 0}
       <p class="empty">Rien dans les 7 prochains jours.</p>
     {:else}
       <ul class="agenda">
@@ -91,7 +119,11 @@ let confirmRemove = $state<string | null>(null);
   {#each groups as { account, calendars: list } (account.id)}
     <section aria-label="Agendas de {account.email}">
       <div class="account">
-        <h2 title={account.email}>{account.label}</h2>
+        <h2 title={account.email}>
+          <button class="section" aria-expanded={!collapsed.has(account.id)} onclick={() => toggleSection(account.id)}>
+            <span class="caret"><Icon name="chevron-down" size={12} /></span><span class="label">{account.label}</span>
+          </button>
+        </h2>
         {#if confirmRemove === account.id}
           <button class="danger" onclick={() => onRemoveAccount(account.id)}>Retirer ?</button>
           <button onclick={() => (confirmRemove = null)}>Non</button>
@@ -105,7 +137,7 @@ let confirmRemove = $state<string | null>(null);
           <button class="link" disabled={loginPending} onclick={onAddAccount}>Reconnecter</button>
         </p>
       {/if}
-      <ul class="calendars">
+      <ul class="calendars" hidden={collapsed.has(account.id)}>
         {#each list as cal (cal.id)}
           <li>
             <label style:--cal-color={cal.color}>
@@ -132,28 +164,77 @@ let confirmRemove = $state<string | null>(null);
       <button onclick={onAddAccount}><Icon name="add" />Ajouter un compte Google</button>
     {/if}
   </section>
+  </div>
 </aside>
 
 <style>
   aside {
-    width: 260px;
+    width: 272px;
     flex: none;
-    overflow-y: auto;
-    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
   }
 
-  h2 {
-    margin: 12px 8px 6px;
-    font-size: 12px;
-    font-weight: 700;
+  .top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: var(--header-height);
+    padding: 0 8px 0 10px;
+  }
+
+  .app {
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    font-weight: var(--weight-semibold);
     color: var(--fg-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 10px 12px;
+  }
+
+  h2 {
+    margin: 14px 0 2px;
+    font-size: inherit;
+  }
+
+  .section {
+    display: flex;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 6px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    color: var(--fg-dim);
+    text-align: left;
+  }
+
+  .section .label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .caret {
+    display: inline-flex;
+    transition: transform 160ms var(--ease);
+  }
+
+  .section[aria-expanded="false"] .caret {
+    transform: rotate(-90deg);
   }
 
   .account {
@@ -164,18 +245,18 @@ let confirmRemove = $state<string | null>(null);
 
   .account h2 {
     flex: 1;
-    text-transform: none;
-    letter-spacing: 0;
+    min-width: 0;
   }
 
-  .account button {
+  .account > button {
+    min-height: 26px;
     padding: 2px 8px;
-    font-size: 12px;
-    margin-top: 6px;
+    font-size: var(--text-xs);
+    margin-top: 12px;
   }
 
   .icon {
-    color: var(--fg-dim);
+    color: var(--fg-faint);
   }
 
   .danger {
@@ -194,7 +275,7 @@ let confirmRemove = $state<string | null>(null);
   .warn {
     margin: 4px 8px;
     color: var(--fg-dim);
-    font-size: 13px;
+    font-size: var(--text-s);
   }
 
   .warn {
@@ -246,15 +327,16 @@ let confirmRemove = $state<string | null>(null);
   }
 
   .title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .when {
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--fg-dim);
+    font-variant-numeric: tabular-nums;
   }
 
   .when::first-letter {

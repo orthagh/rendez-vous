@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, monthGrid, parseDayKey } from "../dates";
+import DateJump from "./DateJump.svelte";
 import Icon from "./Icon.svelte";
 
 interface Props {
@@ -37,7 +38,7 @@ function shift(delta: number) {
 <div class="mini" aria-label="Mini-calendrier">
   <div class="nav">
     <button aria-label="Mois précédent (mini-calendrier)" class="icon-only" onclick={() => shift(-1)}><Icon name="previous" /></button>
-    <span class="title">{title}</span>
+    <DateJump {title} {focus} {onPick} size="compact" />
     <button aria-label="Mois suivant (mini-calendrier)" class="icon-only" onclick={() => shift(1)}><Icon name="next" /></button>
   </div>
   <div class="grid">
@@ -74,13 +75,10 @@ function shift(delta: number) {
     justify-content: space-between;
   }
 
-  .nav button {
-    padding: 2px 10px;
-  }
-
-  .title {
-    font-weight: 700;
-    text-transform: capitalize;
+  .nav > button {
+    min-width: 30px;
+    min-height: 28px;
+    color: var(--fg-dim);
   }
 
   .grid {
@@ -91,22 +89,25 @@ function shift(delta: number) {
   }
 
   .initial {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--fg-dim);
-    padding: 4px 0;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-faint);
+    padding: 6px 0 4px;
   }
 
   .day {
     position: relative;
-    padding: 4px 0;
-    font-size: 12px;
+    min-height: 30px;
+    padding: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
     font-variant-numeric: tabular-nums;
     border-radius: 999px;
   }
 
   .day.other {
-    color: var(--fg-dim);
+    color: var(--fg-faint);
+    font-weight: var(--weight-regular);
   }
 
   .day.in-view {
@@ -116,7 +117,7 @@ function shift(delta: number) {
 
   .day.today {
     color: var(--accent);
-    font-weight: 700;
+    font-weight: var(--weight-bold);
   }
 
   .day.focus {

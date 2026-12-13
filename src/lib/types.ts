@@ -22,6 +22,8 @@ export interface Conference {
   join_url: string;
 }
 
+export type EventKind = "default" | "working_location" | "out_of_office" | "focus_time";
+
 export interface CalEvent {
   id: string;
   calendar_id: string;
@@ -31,6 +33,8 @@ export interface CalEvent {
   start: EventTime;
   end: EventTime;
   status: "confirmed" | "tentative" | "cancelled";
+  /** Lieu de travail (« Bureau », « Domicile »), absence, concentration. */
+  kind?: EventKind;
   conference: Conference | null;
   html_link: string | null;
   /** Renseigné pour une occurrence d'un événement récurrent. */

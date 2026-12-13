@@ -129,6 +129,47 @@ pub trait EventStore: Send + Sync {
     /// Les journées entières sont incluses avec une marge d'un jour ; filtrer
     /// ensuite avec [`Event::overlaps`] dans le fuseau d'affichage.
     fn events_between(&self, from: Timestamp, to: Timestamp) -> Result<Vec<Event>, StoreError>;
+
+    /// Événements dont le titre, le lieu ou la description contient `query`
+    /// (sans tenir compte de la casse ni des accents) ; au plus `limit`, les
+    /// plus proches de `near` d'abord.
+    fn search_events(
+        &self,
+        query: &str,
+        near: Timestamp,
+        limit: usize,
+    ) -> Result<Vec<Event>, StoreError>;
+}
+
+/// Forme comparable d'un texte pour la recherche : minuscules, sans accents.
+pub fn search_key(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars().flat_map(char::to_lowercase) {
+        match c {
+            'à' | 'â' | 'ä' | 'á' | 'ã' | 'å' => out.push('a'),
+            'é' | 'è' | 'ê' | 'ë' => out.push('e'),
+            'î' | 'ï' | 'í' | 'ì' => out.push('i'),
+            'ô' | 'ö' | 'ó' | 'ò' | 'õ' => out.push('o'),
+            'ù' | 'û' | 'ü' | 'ú' => out.push('u'),
+            'ÿ' => out.push('y'),
+            'ç' => out.push('c'),
+            'ñ' => out.push('n'),
+            'œ' => out.push_str("oe"),
+            'æ' => out.push_str("ae"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// Texte indexé pour [`EventStore::search_events`].
+pub fn event_search_text(event: &Event) -> String {
+    let mut text = event.title.clone();
+    for part in [&event.location, &event.description].into_iter().flatten() {
+        text.push('\n');
+        text.push_str(part);
+    }
+    search_key(&text)
 }
 
 #[derive(Debug, thiserror::Error)]

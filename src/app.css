@@ -1,72 +1,101 @@
 /*
- * Identité visuelle : libadwaita (GNOME 47+), clair et sombre.
+ * Identité visuelle : libadwaita (GNOME 47+), clair et sombre, en Inter.
  * Couleurs nommées comme dans la feuille de style d'Adwaita pour garder la
  * correspondance avec la référence (GNOME Calendar).
  */
 :root {
-  --accent: #1c71d8;
+  /* Couleurs : palette libadwaita, textes pleins (plus de gris translucides)
+   * pour un contraste AA partout, AAA sur le texte principal. */
+  --accent: #1a65c4;
   --accent-bg: #3584e4;
   --accent-fg: #ffffff;
-  --window-bg: #fafafb;
+  --window-bg: #f6f6f8;
   --view-bg: #ffffff;
   --headerbar-bg: #ffffff;
-  --sidebar-bg: #ebebed;
+  --sidebar-bg: #f0f0f3;
   --card-bg: #ffffff;
   --dialog-bg: #fafafb;
   --popover-bg: #ffffff;
-  --entry-bg: rgb(0 0 6 / 0.06);
-  --fg: rgb(0 0 6 / 0.8);
-  --fg-dim: rgb(0 0 6 / 0.55);
-  --border: rgb(0 0 6 / 0.1);
-  --hover: rgb(0 0 6 / 0.06);
-  --active: rgb(0 0 6 / 0.12);
-  --today-bg: rgb(53 132 228 / 0.12);
+  --entry-bg: #ececf0;
+  --fg: #19191d;
+  --fg-dim: #55555e;
+  --fg-faint: #8a8a94;
+  --border: #e3e3e8;
+  --border-strong: #cfcfd6;
+  --hover: rgb(0 0 6 / 0.05);
+  --active: rgb(0 0 6 / 0.1);
+  --selected: rgb(53 132 228 / 0.14);
+  --today-bg: rgb(53 132 228 / 0.1);
   --switch-off: rgb(0 0 6 / 0.15);
   --error: #c01c28;
-  --warning: #9c6e03;
+  --warning: #8a6100;
+  --now: #e01b24;
   --backdrop: rgb(0 0 6 / 0.25);
-  --shadow: 0 1px 3px rgb(0 0 6 / 0.1), 0 4px 16px rgb(0 0 6 / 0.12);
-  --shadow-dialog: 0 2px 6px rgb(0 0 6 / 0.08), 0 12px 48px rgb(0 0 6 / 0.2);
+  --shadow: 0 1px 3px rgb(0 0 6 / 0.08), 0 6px 20px rgb(0 0 6 / 0.1);
+  --shadow-dialog: 0 2px 6px rgb(0 0 6 / 0.08), 0 16px 48px rgb(0 0 6 / 0.2);
+  --radius-s: 6px;
   --radius: 9px;
-  --radius-l: 15px;
+  --radius-l: 14px;
   --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
+  /* Échelle typographique (Inter, axe optique) : 11 · 12 · 13 · 14 · 16 · 20 · 26. */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-s: 13px;
+  --text-m: 14px;
+  --text-l: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --weight-regular: 430;
+  --weight-medium: 520;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --header-height: 52px;
+
   color-scheme: light dark;
-  /* Adwaita Sans (GNOME 48) s'il est installé, sinon Inter, puis Windows. */
-  font-family: "Adwaita Sans", Inter, Cantarell, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  font-size: 14px;
-  line-height: 1.4;
-  font-feature-settings: "cv05", "ss03";
+  font-family: "Inter Variable", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: var(--text-m);
+  font-weight: var(--weight-regular);
+  line-height: 1.45;
+  /* l avec queue, chiffres « ouverts », guillemets arrondis. */
+  font-feature-settings: "cv05", "cv08", "ss03";
+  font-optical-sizing: auto;
   color: var(--fg);
   background: var(--window-bg);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #78aeed;
+    --accent: #8cbcf3;
     --accent-bg: #3584e4;
     --accent-fg: #ffffff;
-    --window-bg: #222226;
-    --view-bg: #1d1d20;
-    --headerbar-bg: #2e2e32;
-    --sidebar-bg: #2e2e32;
-    --card-bg: rgb(255 255 255 / 0.08);
-    --dialog-bg: #36363a;
-    --popover-bg: #36363a;
-    --entry-bg: rgb(255 255 255 / 0.1);
-    --fg: #ffffff;
-    --fg-dim: rgb(255 255 255 / 0.6);
-    --border: rgb(255 255 255 / 0.1);
-    --hover: rgb(255 255 255 / 0.07);
-    --active: rgb(255 255 255 / 0.14);
-    --today-bg: rgb(120 174 237 / 0.16);
+    --window-bg: #1b1b1e;
+    --view-bg: #1e1e21;
+    --headerbar-bg: #1e1e21;
+    --sidebar-bg: #26262a;
+    --card-bg: #2a2a2e;
+    --dialog-bg: #303034;
+    --popover-bg: #303034;
+    --entry-bg: #36363b;
+    --fg: #f4f4f6;
+    --fg-dim: #b4b4bd;
+    --fg-faint: #85858f;
+    --border: #323237;
+    --border-strong: #45454c;
+    --hover: rgb(255 255 255 / 0.06);
+    --active: rgb(255 255 255 / 0.12);
+    --selected: rgb(120 174 237 / 0.2);
+    --today-bg: rgb(120 174 237 / 0.12);
     --switch-off: rgb(255 255 255 / 0.2);
-    --error: #ff7b63;
-    --warning: #f8e45c;
-    --backdrop: rgb(0 0 0 / 0.4);
-    --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.35);
-    --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 48px rgb(0 0 0 / 0.5);
+    --error: #ff8a78;
+    --warning: #f5d65c;
+    --now: #ff5a52;
+    --backdrop: rgb(0 0 0 / 0.45);
+    --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.35);
+    --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 48px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -120,6 +149,43 @@ button:disabled {
 button.icon-only {
   min-width: 34px;
   padding: 5px;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Champ de saisie Adwaita : fond gris, sans bordure. */
+.entry {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--entry-bg);
+  outline: none;
+}
+
+.entry:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-bg) 60%, transparent);
+  outline-offset: -2px;
+}
+
+/* Couleurs d'un événement à partir de celle de son agenda (--cal-color) :
+ * fond teinté, texte foncé (clair en sombre) de la même teinte, lisible même
+ * pour les verts et jaunes vifs de Google. */
+* {
+  --event-bg: color-mix(in srgb, var(--cal-color, var(--accent-bg)) 16%, var(--view-bg));
+  --event-bg-hover: color-mix(in srgb, var(--cal-color, var(--accent-bg)) 26%, var(--view-bg));
+  --event-bg-strong: color-mix(in srgb, var(--cal-color, var(--accent-bg)) 32%, var(--view-bg));
+  --event-fg: color-mix(in oklab, var(--cal-color, var(--accent-bg)) 38%, var(--fg));
+}
+
+/* Zone qui permet de saisir et déplacer la fenêtre (barre de titre intégrée). */
+[data-tauri-drag-region] {
+  user-select: none;
 }
 
 :focus-visible {

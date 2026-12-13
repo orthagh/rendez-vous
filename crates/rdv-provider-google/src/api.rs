@@ -98,6 +98,8 @@ pub struct Event {
     pub start: Option<EventDateTime>,
     pub end: Option<EventDateTime>,
     pub recurring_event_id: Option<String>,
+    /// `default`, `workingLocation`, `outOfOffice`, `focusTime`, `birthday`…
+    pub event_type: Option<String>,
     pub reminders: Option<Reminders>,
     pub hangout_link: Option<String>,
     pub conference_data: Option<ConferenceData>,

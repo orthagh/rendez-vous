@@ -21,6 +21,8 @@ export interface Backend {
   syncStatus(): Promise<SyncStatus>;
   calendars(): Promise<Calendar[]>;
   eventsBetween(from: Date, to: Date): Promise<CalEvent[]>;
+  /** Recherche dans le titre, le lieu et la description (cache local). */
+  searchEvents(query: string): Promise<CalEvent[]>;
   setCalendarVisible(id: string, visible: boolean): Promise<void>;
   createEvent(input: EventInput): Promise<CalEvent>;
   updateEvent(id: string, input: EventInput): Promise<CalEvent>;
@@ -58,6 +60,7 @@ const tauriBackend: Backend = {
   syncStatus: () => invoke<SyncStatus>("sync_status"),
   calendars: () => invoke<Calendar[]>("calendars"),
   eventsBetween: (from, to) => invoke<CalEvent[]>("events_between", { from: from.toISOString(), to: to.toISOString() }),
+  searchEvents: (query) => invoke<CalEvent[]>("search_events", { query }),
   setCalendarVisible: (id, visible) => invoke("set_calendar_visible", { id, visible }),
   createEvent: (input) => invoke<CalEvent>("create_event", { input }),
   updateEvent: (id, input) => invoke<CalEvent>("update_event", { id, input }),
@@ -69,6 +72,16 @@ const tauriBackend: Backend = {
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),
   onDataChanged: (cb) => listen("data-changed", () => cb()),
 };
+
+/** Minuscules sans accents, comme la recherche côté Rust. */
+export function searchKey(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replaceAll("œ", "oe")
+    .replaceAll("æ", "ae");
+}
 
 function demoBackend(): Backend {
   const calendars = demoCalendars();
@@ -106,6 +119,12 @@ function demoBackend(): Backend {
     syncStatus: async () => structuredClone(status),
     calendars: async () => structuredClone(calendars.filter((c) => accounts.some((a) => a.id === c.account_id))),
     eventsBetween: async (from, to) => structuredClone(events.filter((e) => startDate(e) < to && endDate(e) > from)),
+    searchEvents: async (query) => {
+      const needle = searchKey(query.trim());
+      if (!needle) return [];
+      const text = (e: CalEvent) => searchKey([e.title, e.location, e.description].filter(Boolean).join("\n"));
+      return structuredClone(events.filter((e) => text(e).includes(needle)));
+    },
     setCalendarVisible: async (id, visible) => {
       const cal = calendars.find((c) => c.id === id);
       if (cal) cal.visible = visible;

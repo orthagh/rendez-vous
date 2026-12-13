@@ -116,6 +116,7 @@ mod tests {
             reminders: ReminderPolicy::calendar_default(),
             recurring_event_id: None,
             html_link: None,
+            kind: crate::model::EventKind::Default,
             etag: None,
             updated: None,
         }

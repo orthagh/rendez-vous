@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  AGENDA_DAYS,
-  dayKey,
-  eventDays,
-  eventsByDay,
-  layoutDay,
-  monthGrid,
-  shiftFocus,
-  viewDays,
-  viewTitle,
-} from "./dates";
+import { dayKey, eventDays, eventsByDay, layoutDay, monthGrid, shiftFocus, viewDays, viewTitle } from "./dates";
 import type { CalEvent } from "./types";
 
 function ev(id: string, start: CalEvent["start"], end: CalEvent["end"]): CalEvent {
@@ -102,7 +92,17 @@ describe("vues", () => {
     const next = shiftFocus("month", new Date(2027, 0, 31), 1);
     expect(dayKey(next)).toBe("2027-02-28");
     expect(dayKey(shiftFocus("week", new Date(2026, 11, 13), -1))).toBe("2026-12-06");
-    expect(viewDays("agenda", new Date(2026, 11, 13))).toHaveLength(AGENDA_DAYS);
+  });
+
+  it("trimestre et année couvrent des mois entiers", () => {
+    const quarter = viewDays("quarter", new Date(2026, 10, 20));
+    expect(quarter[0]).toBe("2026-10-01");
+    expect(quarter.at(-1)).toBe("2026-12-31");
+    expect(viewDays("year", new Date(2028, 5, 1))).toHaveLength(366);
+    expect(dayKey(shiftFocus("quarter", new Date(2026, 10, 30), 1))).toBe("2027-02-28");
+    expect(dayKey(shiftFocus("year", new Date(2028, 1, 29), 1))).toBe("2029-02-28");
+    expect(viewTitle("quarter", new Date(2026, 10, 20))).toBe("oct. – déc. 2026");
+    expect(viewTitle("year", new Date(2026, 10, 20))).toBe("2026");
   });
 
   it("titre de semaine à cheval sur deux mois", () => {

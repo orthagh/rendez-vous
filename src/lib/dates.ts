@@ -84,10 +84,28 @@ export function eventKey(e: CalEvent): string {
   return `${e.calendar_id}/${e.id}`;
 }
 
-export type ViewKind = "day" | "week" | "month" | "agenda";
+export type ViewKind = "day" | "week" | "month" | "quarter" | "year";
 
-/** Nombre de jours de la vue Agenda. */
-export const AGENDA_DAYS = 30;
+export const VIEW_KINDS: readonly ViewKind[] = ["day", "week", "month", "quarter", "year"];
+
+/** Mois (1–12) affichés par les vues Trimestre et Année. */
+export function viewMonths(view: "quarter" | "year", focus: Date): { year: number; month: number }[] {
+  const year = focus.getFullYear();
+  const first = view === "year" ? 1 : Math.floor(focus.getMonth() / 3) * 3 + 1;
+  const count = view === "year" ? 12 : 3;
+  return Array.from({ length: count }, (_, i) => ({ year, month: first + i }));
+}
+
+/** Tous les jours d'une suite de mois, du 1er du premier au dernier du dernier. */
+function monthsSpan(months: { year: number; month: number }[]): DayKey[] {
+  const first = months[0];
+  const last = months[months.length - 1];
+  if (!first || !last) return [];
+  const out: DayKey[] = [];
+  const end = new Date(last.year, last.month, 1);
+  for (let d = new Date(first.year, first.month - 1, 1); d < end; d = addDays(d, 1)) out.push(dayKey(d));
+  return out;
+}
 
 export function startOfWeek(d: Date, weekStartsOn = 1): Date {
   return addDays(d, -((d.getDay() - weekStartsOn + 7) % 7));
@@ -103,8 +121,9 @@ export function viewDays(view: ViewKind, focus: Date): DayKey[] {
       return span(startOfWeek(focus), 7);
     case "month":
       return monthGrid(focus.getFullYear(), focus.getMonth() + 1);
-    case "agenda":
-      return span(focus, AGENDA_DAYS);
+    case "quarter":
+    case "year":
+      return monthsSpan(viewMonths(view, focus));
   }
 }
 
@@ -115,11 +134,12 @@ export function shiftFocus(view: ViewKind, focus: Date, delta: number): Date {
       return addDays(focus, delta);
     case "week":
       return addDays(focus, 7 * delta);
-    case "agenda":
-      return addDays(focus, AGENDA_DAYS * delta);
-    case "month": {
+    case "month":
+    case "quarter":
+    case "year": {
+      const months = { month: 1, quarter: 3, year: 12 }[view] * delta;
       // Rester dans le mois visé même si le jour n'y existe pas (31 → 30).
-      const target = new Date(focus.getFullYear(), focus.getMonth() + delta, 1);
+      const target = new Date(focus.getFullYear(), focus.getMonth() + months, 1);
       const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
       target.setDate(Math.min(focus.getDate(), last));
       return target;
@@ -211,7 +231,13 @@ export function viewTitle(view: ViewKind, focus: Date): string {
       const left = fmt(sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" }, start);
       return `${left} – ${fmt({ day: "numeric", month: "short", year: "numeric" }, end)}`;
     }
-    case "agenda":
-      return `À partir du ${fmt({ day: "numeric", month: "long" }, focus)}`;
+    case "quarter": {
+      const [first, , last] = viewMonths("quarter", focus);
+      if (!first || !last) return "";
+      const month = (m: { year: number; month: number }) => fmt({ month: "short" }, new Date(m.year, m.month - 1, 1));
+      return `${month(first)} – ${month(last)} ${first.year}`;
+    }
+    case "year":
+      return String(focus.getFullYear());
   }
 }

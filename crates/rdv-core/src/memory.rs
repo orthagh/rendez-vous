@@ -163,4 +163,29 @@ impl EventStore for InMemoryStore {
         out.sort_by_key(|e| e.start.to_instant(&TimeZone::UTC));
         Ok(out)
     }
+
+    fn search_events(
+        &self,
+        query: &str,
+        near: Timestamp,
+        limit: usize,
+    ) -> Result<Vec<Event>, StoreError> {
+        let needle = crate::ports::search_key(query.trim());
+        if needle.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut out: Vec<Event> = self
+            .lock()?
+            .events
+            .values()
+            .flat_map(HashMap::values)
+            .filter(|e| crate::ports::event_search_text(e).contains(&needle))
+            .cloned()
+            .collect();
+        out.sort_by_key(|e| {
+            (e.start.to_instant(&TimeZone::UTC).as_second() - near.as_second()).abs()
+        });
+        out.truncate(limit);
+        Ok(out)
+    }
 }

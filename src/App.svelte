@@ -1,12 +1,13 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { backend } from "./lib/backend";
-import AgendaView from "./lib/components/AgendaView.svelte";
 import EventDetails from "./lib/components/EventDetails.svelte";
 import EventEditor from "./lib/components/EventEditor.svelte";
 import HeaderBar from "./lib/components/HeaderBar.svelte";
 import Icon from "./lib/components/Icon.svelte";
 import MonthView from "./lib/components/MonthView.svelte";
+import MultiMonthView from "./lib/components/MultiMonthView.svelte";
+import SearchResults from "./lib/components/SearchResults.svelte";
 import Sidebar from "./lib/components/Sidebar.svelte";
 import TimeGrid from "./lib/components/TimeGrid.svelte";
 import Welcome from "./lib/components/Welcome.svelte";
@@ -17,8 +18,10 @@ import {
   eventDays,
   parseDayKey,
   shiftFocus,
+  VIEW_KINDS,
   type ViewKind,
   viewDays,
+  viewMonths,
   viewTitle,
 } from "./lib/dates";
 import { type EventForm, formFromEvent, formToInput, newForm, nextHalfHour } from "./lib/editor";
@@ -28,9 +31,7 @@ import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib
 const VIEW_KEY = "rendez-vous.view";
 const savedView = localStorage.getItem(VIEW_KEY);
 
-let view = $state<ViewKind>(
-  savedView === "day" || savedView === "week" || savedView === "agenda" ? savedView : "month",
-);
+let view = $state<ViewKind>(VIEW_KINDS.find((v) => v === savedView) ?? "month");
 let focus = $state(new Date());
 let accounts = $state<Account[]>([]);
 let calendars = $state<Calendar[]>([]);
@@ -49,6 +50,11 @@ const NARROW = "(max-width: 800px)";
 let narrow = $state(window.matchMedia(NARROW).matches);
 let sidebarOpen = $state(!window.matchMedia(NARROW).matches);
 let error = $state<string | null>(null);
+/** Recherche : texte saisi et résultats (`null` pendant la requête). */
+let query = $state("");
+let found = $state<CalEvent[] | null>(null);
+/** Incrémenté à chaque relecture du cache : relance la recherche en cours. */
+let revision = $state(0);
 
 const days = $derived(viewDays(view, focus));
 const visibleIds = $derived(new Set(calendars.filter((c) => c.visible).map((c) => c.id)));
@@ -75,6 +81,7 @@ async function load() {
     ]);
     calendars = cals;
     events = evs;
+    revision += 1;
     upcoming = soon.filter((e) => cals.some((c) => c.id === e.calendar_id && c.visible));
     error = null;
   } catch (e) {
@@ -91,6 +98,32 @@ $effect(() => {
 
 $effect(() => {
   localStorage.setItem(VIEW_KEY, view);
+});
+
+const results = $derived(found === null ? null : found.filter((e) => visibleIds.has(e.calendar_id)));
+
+// Recherche dans le cache local, 200 ms après la dernière frappe, et de
+// nouveau quand les données changent (création, modification, sync).
+$effect(() => {
+  const q = query.trim();
+  void revision;
+  if (!q) {
+    found = null;
+    return;
+  }
+  let stale = false;
+  const timer = setTimeout(() => {
+    backend
+      .searchEvents(q)
+      .then((list) => {
+        if (!stale) found = list;
+      })
+      .catch((e) => (error = String(e)));
+  }, 200);
+  return () => {
+    stale = true;
+    clearTimeout(timer);
+  };
 });
 
 onMount(() => {
@@ -170,13 +203,15 @@ function defaultCalendarId(): string {
   return (writable.find((c) => c.primary) ?? writable[0])?.id ?? "";
 }
 
-function newEvent(start: Date = nextHalfHour()) {
+/** Nouvel événement ; `end` vient d'un créneau tracé à la souris. */
+function newEvent(start: Date = nextHalfHour(), end?: Date) {
   if (writable.length === 0) {
     error = "Aucun agenda modifiable : connecte un compte Google.";
     return;
   }
   selected = null;
-  editing = { form: newForm(start, defaultCalendarId()), event: null };
+  const minutes = end ? Math.round((end.getTime() - start.getTime()) / 60000) : undefined;
+  editing = { form: newForm(start, defaultCalendarId(), minutes), event: null };
 }
 
 /** Clic sur un jour du mois : 9 h ce jour-là (ou la prochaine demi-heure aujourd'hui). */
@@ -217,6 +252,11 @@ function openDay(key: DayKey) {
   view = "day";
 }
 
+function openMonth(day: Date) {
+  focus = day;
+  view = "month";
+}
+
 function pick(day: Date) {
   focus = day;
   if (narrow) sidebarOpen = false;
@@ -227,9 +267,19 @@ function select(e: CalEvent) {
   if (narrow) sidebarOpen = false;
 }
 
-const VIEW_KEYS: Record<string, ViewKind> = { j: "day", s: "week", m: "month", a: "agenda" };
+const VIEW_KEYS: Record<string, ViewKind> = { j: "day", s: "week", m: "month", r: "quarter", a: "year" };
+
+function focusSearch(e: KeyboardEvent) {
+  e.preventDefault();
+  const field = document.getElementById("search");
+  if (field instanceof HTMLInputElement) {
+    field.focus();
+    field.select();
+  }
+}
 
 function onKeydown(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !editing) return focusSearch(e);
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
   if (selected || editing || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   const key = e.key.toLowerCase();
@@ -237,10 +287,14 @@ function onKeydown(e: KeyboardEvent) {
   else if (e.key === "PageDown") focus = shiftFocus(view, focus, 1);
   else if (key === "t") focus = new Date();
   else if (key === "g") document.getElementById("date-jump")?.showPopover();
+  else if (e.key === "/") focusSearch(e);
   else if (key === "n") {
     e.preventDefault();
     newEvent();
-  } else if (key in VIEW_KEYS) view = VIEW_KEYS[key] ?? view;
+  } else if (key in VIEW_KEYS) {
+    view = VIEW_KEYS[key] ?? view;
+    query = "";
+  }
 }
 
 const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
@@ -248,45 +302,53 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="window">
-  <HeaderBar
-    title={viewTitle(view, focus)}
-    {focus}
-    {view}
-    demo={backend.demo}
-    {sync}
-    onPrevious={() => (focus = shiftFocus(view, focus, -1))}
-    onNext={() => (focus = shiftFocus(view, focus, 1))}
-    onToday={() => (focus = new Date())}
-    onPick={(day) => (focus = day)}
-    onView={(v) => (view = v)}
-    onSync={syncNow}
-    onNew={() => newEvent()}
-    onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
-  />
-  <div class="body">
-    {#if sidebarOpen}
-      <Sidebar
-        {accounts}
-        {calendars}
-        {upcoming}
-        {colorOf}
-        {focus}
-        visibleDays={new Set(days)}
-        {busyDays}
-        {setup}
-        {loginPending}
-        onToggle={toggleCalendar}
-        onSelect={select}
-        onPick={pick}
-        onAddAccount={addAccount}
-        onCancelLogin={() => backend.cancelLogin()}
-        onRemoveAccount={removeAccount}
-      />
-      {#if narrow}
-        <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
-      {/if}
+<div class="window" class:with-sidebar={sidebarOpen && !narrow}>
+  {#if sidebarOpen}
+    <Sidebar
+      {accounts}
+      {calendars}
+      {upcoming}
+      {colorOf}
+      {focus}
+      visibleDays={new Set(days)}
+      {busyDays}
+      {setup}
+      {loginPending}
+      onToggle={toggleCalendar}
+      onSelect={select}
+      onPick={pick}
+      onAddAccount={addAccount}
+      onCancelLogin={() => backend.cancelLogin()}
+      onRemoveAccount={removeAccount}
+      onToggleSidebar={() => (sidebarOpen = false)}
+      onNew={() => newEvent()}
+    />
+    {#if narrow}
+      <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
     {/if}
+  {/if}
+  <div class="content">
+    <HeaderBar
+      title={viewTitle(view, focus)}
+      {focus}
+      {view}
+      demo={backend.demo}
+      {sync}
+      sidebarOpen={sidebarOpen && !narrow}
+      {query}
+      onQuery={(q) => (query = q)}
+      onPrevious={() => (focus = shiftFocus(view, focus, -1))}
+      onNext={() => (focus = shiftFocus(view, focus, 1))}
+      onToday={() => {
+        query = "";
+        focus = new Date();
+      }}
+      onPick={(day) => (focus = day)}
+      onView={(v) => (view = v)}
+      onSync={syncNow}
+      onNew={() => newEvent()}
+      onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
+    />
     <main>
       {#if error}
         <p role="alert" class="error">
@@ -302,10 +364,21 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
           onCancelLogin={() => backend.cancelLogin()}
           onOpenConfigDir={() => backend.openConfigDir()}
         />
+      {:else if query.trim()}
+        <SearchResults query={query.trim()} {results} {colorOf} onSelect={(e) => (selected = e)} />
       {:else if view === "month"}
         <MonthView {days} month={focus.getMonth() + 1} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEventOn} />
-      {:else if view === "agenda"}
-        <AgendaView {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} />
+      {:else if view === "quarter" || view === "year"}
+        <MultiMonthView
+          months={viewMonths(view, focus)}
+          events={visibleEvents}
+          {colorOf}
+          dense={view === "year"}
+          onSelect={(e) => (selected = e)}
+          onOpenDay={openDay}
+          onOpenMonth={openMonth}
+          onCreate={newEventOn}
+        />
       {:else}
         <TimeGrid {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEvent} />
       {/if}
@@ -336,19 +409,22 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
 
 <style>
   .window {
-    display: grid;
-    grid-template-rows: auto 1fr;
+    position: relative;
+    display: flex;
     height: 100%;
   }
 
-  .body {
-    display: flex;
-    min-height: 0;
+  .content {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   main {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     background: var(--view-bg);
@@ -367,9 +443,9 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
 
   /* Fenêtre étroite : la barre latérale passe en surimpression. */
   @media (max-width: 800px) {
-    .body :global(aside) {
+    .window > :global(aside) {
       position: absolute;
-      inset: 48px auto 0 0;
+      inset: 0 auto 0 0;
       z-index: 5;
       box-shadow: var(--shadow);
     }
@@ -377,7 +453,7 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
 
   .scrim {
     position: absolute;
-    inset: 48px 0 0;
+    inset: 0;
     z-index: 4;
     padding: 0;
     border-radius: 0;

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
 import type { CalEvent } from "../types";
+import Icon from "./Icon.svelte";
 
 interface Props {
   days: DayKey[];
@@ -21,7 +22,20 @@ function createOn(e: MouseEvent, key: DayKey) {
 }
 
 const todayKey = dayKey(new Date());
-const byDay = $derived(eventsByDay(events, days));
+const byDay = $derived(
+  eventsByDay(
+    events.filter((e) => e.kind !== "working_location"),
+    days,
+  ),
+);
+/** Lieux de travail : mention discrète à côté du numéro du jour. */
+const places = $derived(
+  eventsByDay(
+    events.filter((e) => e.kind === "working_location" && e.status !== "cancelled"),
+    days,
+  ),
+);
+const placeIcon = (title: string) => (/domicile|maison|home|télétravail/i.test(title) ? "home" : "building");
 const weekdays = Array.from({ length: 7 }, (_, i) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(new Date(2026, 10, 30 + i)),
 );
@@ -48,7 +62,14 @@ const MAX_VISIBLE = 3;
         tabindex="-1"
         onclick={(e) => createOn(e, key)}
       >
-        <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
+        <div class="head">
+          <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
+          {#each (places.get(key) ?? []).slice(0, 1) as place (eventKey(place))}
+            <button class="place" title="Lieu de travail : {place.title}" onclick={() => onSelect(place)}>
+              <Icon name={placeIcon(place.title)} size={12} /><span>{place.title}</span>
+            </button>
+          {/each}
+        </div>
         <ul>
           {#each list.slice(0, MAX_VISIBLE) as event (eventKey(event))}
             <li>
@@ -89,11 +110,12 @@ const MAX_VISIBLE = 3;
   }
 
   .weekdays div {
-    padding: 6px 8px;
-    font-size: 12px;
-    font-weight: 600;
+    padding: 8px 10px 6px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
     color: var(--fg-dim);
     text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
 
   .cells {
@@ -115,12 +137,36 @@ const MAX_VISIBLE = 3;
   }
 
   .other-month {
-    color: var(--fg-dim);
+    color: var(--fg-faint);
     background: color-mix(in srgb, var(--window-bg) 60%, transparent);
   }
 
   .today {
-    background: var(--today-bg);
+    background: color-mix(in srgb, var(--today-bg) 60%, transparent);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .place {
+    display: inline-flex;
+    gap: 3px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 4px;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    color: var(--fg-dim);
+  }
+
+  .place span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .today .day-number {
@@ -136,8 +182,9 @@ const MAX_VISIBLE = 3;
     height: 24px;
     padding: 0 4px;
     border-radius: 999px;
-    font-weight: 600;
-    font-size: 13px;
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-s);
+    font-variant-numeric: tabular-nums;
   }
 
   ul {
@@ -156,16 +203,18 @@ const MAX_VISIBLE = 3;
     gap: 6px;
     width: 100%;
     padding: 2px 6px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
     text-align: left;
     white-space: nowrap;
     overflow: hidden;
+    border-radius: var(--radius-s);
   }
 
   .event.all-day {
-    background: var(--cal-color);
-    color: #fff;
-    font-weight: 600;
+    background: var(--event-bg-strong);
+    color: var(--event-fg);
+    font-weight: var(--weight-semibold);
   }
 
   .event.all-day .dot {
@@ -182,6 +231,7 @@ const MAX_VISIBLE = 3;
 
   .time {
     color: var(--fg-dim);
+    font-weight: var(--weight-regular);
     font-variant-numeric: tabular-nums;
   }
 
@@ -192,7 +242,7 @@ const MAX_VISIBLE = 3;
 
   .more {
     min-height: 0;
-    font-size: 11px;
+    font-size: var(--text-2xs);
     color: var(--fg-dim);
     padding: 0 6px;
   }
@@ -201,6 +251,7 @@ const MAX_VISIBLE = 3;
   @container (max-width: 560px) {
     .event .time,
     .event .title,
+    .place span,
     .more {
       display: none;
     }
