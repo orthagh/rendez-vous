@@ -45,12 +45,16 @@ function shift(delta: number) {
     {#each initials as initial, i (i)}
       <span class="initial" aria-hidden="true">{initial}</span>
     {/each}
-    {#each days as key (key)}
+    {#each days as key, i (key)}
       {@const date = parseDayKey(key)}
+      {@const prev = i % 7 === 0 ? undefined : days[i - 1]}
+      {@const next = i % 7 === 6 ? undefined : days[i + 1]}
       <button
         class="day"
         class:other={date.getMonth() + 1 !== shown.month}
         class:in-view={visible.has(key)}
+        class:band-start={visible.has(key) && !(prev && visible.has(prev))}
+        class:band-end={visible.has(key) && !(next && visible.has(next))}
         class:today={key === todayKey}
         class:focus={key === focusKey}
         class:busy={busy.has(key)}
@@ -58,7 +62,7 @@ function shift(delta: number) {
         aria-current={key === todayKey ? "date" : undefined}
         onclick={() => onPick(date)}
       >
-        {date.getDate()}
+        <span class="n">{date.getDate()}</span>
       </button>
     {/each}
   </div>
@@ -84,7 +88,7 @@ function shift(delta: number) {
   .grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 1px;
+    row-gap: 2px;
     text-align: center;
   }
 
@@ -95,8 +99,12 @@ function shift(delta: number) {
     padding: 6px 0 4px;
   }
 
+  /* Le bouton porte la bande de la période affichée (continue d'un jour à
+   * l'autre) ; le nombre, au-dessus, porte le rond du jour choisi. */
   .day {
     position: relative;
+    display: grid;
+    place-items: center;
     min-height: 30px;
     padding: 0;
     font-size: var(--text-xs);
@@ -110,9 +118,31 @@ function shift(delta: number) {
     font-weight: var(--weight-regular);
   }
 
+  .n {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+  }
+
   .day.in-view {
     background: var(--hover);
     border-radius: 0;
+  }
+
+  .day.in-view:hover {
+    background: var(--active);
+  }
+
+  .day.band-start {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+  }
+
+  .day.band-end {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
   }
 
   .day.today {
@@ -120,10 +150,10 @@ function shift(delta: number) {
     font-weight: var(--weight-bold);
   }
 
-  .day.focus {
+  .day.focus .n,
+  .day.focus:hover .n {
     background: var(--accent-bg);
     color: var(--accent-fg);
-    border-radius: 999px;
   }
 
   .day.busy::after {

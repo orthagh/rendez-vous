@@ -26,7 +26,7 @@
   --active: rgb(0 0 6 / 0.1);
   --selected: rgb(53 132 228 / 0.14);
   --today-bg: rgb(53 132 228 / 0.1);
-  --weekend-bg: rgb(0 0 6 / 0.025);
+  --weekend-bg: rgb(0 0 6 / 0.014);
   --scrollbar: rgb(0 0 6 / 0.22);
   --switch-off: rgb(0 0 6 / 0.15);
   --error: #c01c28;
@@ -91,7 +91,7 @@
     --active: rgb(255 255 255 / 0.12);
     --selected: rgb(120 174 237 / 0.2);
     --today-bg: rgb(120 174 237 / 0.12);
-    --weekend-bg: rgb(255 255 255 / 0.025);
+    --weekend-bg: rgb(255 255 255 / 0.016);
     --scrollbar: rgb(255 255 255 / 0.22);
     --switch-off: rgb(255 255 255 / 0.2);
     --error: #ff8a78;

@@ -125,10 +125,15 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   {#if places.length > 0}
     <div class="row places">
       <div class="gutter"></div>
+      <!-- Fond de chaque jour, sous les bandes : l'ombrage du week-end reste continu. -->
+      {#each days as key, i (key)}
+        <div class="place-bg" class:weekend={isWeekend(key)} style:grid-column={i + 2}></div>
+      {/each}
       {#each places as run (`${run.start}-${eventKey(run.event)}`)}
         <button
           class="place"
           style:grid-column="{run.start + 2} / span {run.span}"
+          style:grid-row="1"
           title="Lieu de travail : {run.title}"
           onclick={() => onSelect(run.event)}
         >
@@ -240,14 +245,13 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   }
 
   /* Lieux de travail : bande fine, continue sur les jours au même lieu. */
-  .places {
-    padding: 0 0 6px;
-    row-gap: 2px;
+  .place-bg {
+    grid-row: 1;
   }
 
   .places .place {
     justify-content: center;
-    margin: 0 3px;
+    margin: 0 3px 6px;
     border-radius: 999px;
     background: var(--hover);
   }
