@@ -16,6 +16,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
+mod editing;
 mod secrets;
 mod sync;
 
@@ -380,7 +381,10 @@ pub fn run() {
             sync_status,
             calendars,
             events_between,
-            set_calendar_visible
+            set_calendar_visible,
+            editing::create_event,
+            editing::update_event,
+            editing::delete_event
         ])
         .run(tauri::generate_context!());
 

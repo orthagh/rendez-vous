@@ -1,6 +1,7 @@
 <script lang="ts">
 import { descriptionHtml } from "../sanitize";
 import type { CalEvent, Calendar, ConferenceKind } from "../types";
+import Icon from "./Icon.svelte";
 
 interface Props {
   event: CalEvent;
@@ -8,9 +9,11 @@ interface Props {
   onClose: () => void;
   /** Ouvre un lien (visio ou lien de la description) dans le navigateur. */
   onOpen: (url: string) => void;
+  /** Absent si l'agenda est en lecture seule. */
+  onEdit?: (() => void) | undefined;
 }
 
-const { event, calendar, onClose, onOpen }: Props = $props();
+const { event, calendar, onClose, onOpen, onEdit }: Props = $props();
 
 const html = $derived(event.description ? descriptionHtml(event.description) : null);
 
@@ -53,15 +56,21 @@ $effect(() => {
 <dialog bind:this={dialog} onclose={onClose} aria-labelledby="event-title" style:--cal-color={calendar?.color ?? "var(--accent)"}>
   <header>
     <h2 id="event-title">{event.title || "(Sans titre)"}</h2>
-    <button aria-label="Fermer" onclick={() => dialog?.close()}>✕</button>
+    <span class="actions">
+      {#if onEdit}
+        <button onclick={onEdit}><Icon name="edit" />Modifier</button>
+      {/if}
+      <button class="icon-only" aria-label="Fermer" onclick={() => dialog?.close()}><Icon name="close" /></button>
+    </span>
   </header>
   <p class="when">{when}</p>
   {#if calendar}
     <p class="calendar"><span class="swatch" aria-hidden="true"></span>{calendar.name}</p>
   {/if}
-  {#if event.location}<p>📍 {event.location}</p>{/if}
+  {#if event.location}<p class="location"><Icon name="location" />{event.location}</p>{/if}
   {#if event.conference}
     <button class="pill join" onclick={() => event.conference && onOpen(event.conference.join_url)}>
+      <Icon name="video" />
       Rejoindre {conferenceLabel[event.conference.kind]}
     </button>
   {/if}
@@ -74,7 +83,7 @@ $effect(() => {
   {/if}
   {#if event.html_link}
     <p class="open-google">
-      <button onclick={() => event.html_link && onOpen(event.html_link)}>Ouvrir dans Google Agenda ↗</button>
+      <button onclick={() => event.html_link && onOpen(event.html_link)}>Ouvrir dans Google Agenda <Icon name="external" size={14} /></button>
     </p>
   {/if}
 </dialog>
@@ -107,8 +116,20 @@ $effect(() => {
     font-size: 18px;
   }
 
+  .actions {
+    display: flex;
+    gap: 2px;
+    flex: none;
+  }
+
   p {
     margin: 8px 0;
+  }
+
+  .location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .when::first-letter {

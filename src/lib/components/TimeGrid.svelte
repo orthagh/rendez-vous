@@ -8,9 +8,19 @@ interface Props {
   colorOf: Map<string, string>;
   onSelect: (e: CalEvent) => void;
   onOpenDay: (key: DayKey) => void;
+  /** Clic dans une plage libre : nouvel événement à cette heure. */
+  onCreate: (start: Date) => void;
 }
 
-const { days, events, colorOf, onSelect, onOpenDay }: Props = $props();
+const { days, events, colorOf, onSelect, onOpenDay, onCreate }: Props = $props();
+
+function createAt(e: MouseEvent, key: DayKey) {
+  if (e.target !== e.currentTarget) return;
+  const halfHours = Math.floor((e.offsetY / HOUR) * 2);
+  const start = parseDayKey(key);
+  start.setMinutes(Math.min(halfHours, 47) * 30);
+  onCreate(start);
+}
 
 /** Hauteur d'une heure, en pixels. */
 const HOUR = 48;
@@ -82,7 +92,8 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
         {/each}
       </div>
       {#each days as key (key)}
-        <div class="column" class:today={key === todayKey} role="gridcell" data-day={key}>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <div class="column" class:today={key === todayKey} role="gridcell" tabindex="-1" data-day={key} onclick={(e) => createAt(e, key)}>
           {#each placed.get(key) ?? [] as p (eventKey(p.event))}
             <button
               class="event"
@@ -162,7 +173,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   }
 
   .dayhead.today .num {
-    background: var(--accent);
+    background: var(--accent-bg);
     color: var(--accent-fg);
   }
 
@@ -189,6 +200,8 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   }
 
   .banner {
+    display: block;
+    min-height: 0;
     padding: 2px 6px;
     font-size: 12px;
     font-weight: 600;
@@ -229,6 +242,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 
   .column {
     position: relative;
+    cursor: cell;
     border-left: 1px solid var(--border);
     background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px);
     background-size: 100% var(--hour);
@@ -240,6 +254,8 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 
   .event {
     position: absolute;
+    justify-content: flex-start;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: start;

@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard};
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use rdv_core::ports::{EventChange, EventStore, StoreError, SyncBatch, SyncCursor};
-use rdv_core::{Account, AccountId, Calendar, CalendarId, Event, EventStatus};
+use rdv_core::{Account, AccountId, Calendar, CalendarId, Event, EventId, EventStatus};
 use rusqlite::{Connection, OptionalExtension, params};
 
 /// Migrations, appliquées dans l'ordre ; `PRAGMA user_version` mémorise la
@@ -265,6 +265,52 @@ impl EventStore for SqliteStore {
             .map_err(err)
     }
 
+    fn event(&self, calendar: &CalendarId, id: &EventId) -> Result<Option<Event>, StoreError> {
+        let json = self
+            .conn()?
+            .query_row(
+                "SELECT json FROM events WHERE calendar_id = ?1 AND id = ?2",
+                params![calendar.as_str(), id.as_str()],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()
+            .map_err(err)?;
+        json.as_deref().map(decode).transpose()
+    }
+
+    fn put_event(&self, event: &Event) -> Result<(), StoreError> {
+        let (start, end) = time_key(event);
+        let json = serde_json::to_string(event).map_err(err)?;
+        self.conn()?
+            .execute(
+                "INSERT INTO events (calendar_id, id, start_key, end_key, json)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT (calendar_id, id) DO UPDATE SET
+                    start_key = excluded.start_key,
+                    end_key = excluded.end_key,
+                    json = excluded.json",
+                params![
+                    event.calendar_id.as_str(),
+                    event.id.as_str(),
+                    start,
+                    end,
+                    json
+                ],
+            )
+            .map_err(err)?;
+        Ok(())
+    }
+
+    fn remove_event(&self, calendar: &CalendarId, id: &EventId) -> Result<(), StoreError> {
+        self.conn()?
+            .execute(
+                "DELETE FROM events WHERE calendar_id = ?1 AND id = ?2",
+                params![calendar.as_str(), id.as_str()],
+            )
+            .map_err(err)?;
+        Ok(())
+    }
+
     fn apply_changes(&self, calendar: &CalendarId, batch: &SyncBatch) -> Result<(), StoreError> {
         let mut conn = self.conn()?;
         let tx = conn.transaction().map_err(err)?;
@@ -340,7 +386,6 @@ impl EventStore for SqliteStore {
 
 #[cfg(test)]
 mod tests {
-    use rdv_core::EventId;
     use rdv_core::model::{AccessRole, EventTime, ProviderKind, ReminderPolicy};
 
     use super::*;
@@ -614,6 +659,34 @@ mod tests {
                 .events_between(ts("2026-12-14T00:00:00Z"), ts("2026-12-15T00:00:00Z"))
                 .unwrap(),
             []
+        );
+    }
+
+    #[test]
+    fn put_and_remove_single_event_keep_cursor() {
+        let store = SqliteStore::open_in_memory().unwrap();
+        let cal = CalendarId::new("perso");
+        store
+            .apply_changes(&cal, &batch(Vec::new(), "t1", true))
+            .unwrap();
+        let mut e = event(
+            "nouveau",
+            at("2026-12-14T09:00:00Z"),
+            at("2026-12-14T10:00:00Z"),
+        );
+        store.put_event(&e).unwrap();
+        e.title = "Renommé".into();
+        store.put_event(&e).unwrap();
+        let id = EventId::new("nouveau");
+        assert_eq!(
+            store.event(&cal, &id).unwrap().map(|e| e.title),
+            Some("Renommé".to_owned())
+        );
+        store.remove_event(&cal, &id).unwrap();
+        assert_eq!(store.event(&cal, &id).unwrap(), None);
+        assert_eq!(
+            store.sync_cursor(&cal).unwrap(),
+            Some(SyncCursor("t1".into()))
         );
     }
 }

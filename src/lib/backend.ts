@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { endDate, startDate } from "./dates";
 import { demoAccounts, demoCalendars, demoEvents } from "./demo";
-import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./types";
+import type { Account, CalEvent, Calendar, EventInput, GoogleSetup, SyncStatus } from "./types";
 
 export interface Backend {
   readonly demo: boolean;
@@ -22,6 +22,9 @@ export interface Backend {
   calendars(): Promise<Calendar[]>;
   eventsBetween(from: Date, to: Date): Promise<CalEvent[]>;
   setCalendarVisible(id: string, visible: boolean): Promise<void>;
+  createEvent(input: EventInput): Promise<CalEvent>;
+  updateEvent(id: string, input: EventInput): Promise<CalEvent>;
+  deleteEvent(calendarId: string, id: string): Promise<void>;
   /** Ouvre un lien (visio, description) dans le navigateur par défaut. */
   openExternal(url: string): Promise<void>;
   /** Abonnements aux événements du moteur ; renvoient la désinscription. */
@@ -56,6 +59,9 @@ const tauriBackend: Backend = {
   calendars: () => invoke<Calendar[]>("calendars"),
   eventsBetween: (from, to) => invoke<CalEvent[]>("events_between", { from: from.toISOString(), to: to.toISOString() }),
   setCalendarVisible: (id, visible) => invoke("set_calendar_visible", { id, visible }),
+  createEvent: (input) => invoke<CalEvent>("create_event", { input }),
+  updateEvent: (id, input) => invoke<CalEvent>("update_event", { id, input }),
+  deleteEvent: (calendarId, id) => invoke("delete_event", { calendarId, id }),
   openExternal: async (url) => {
     assertSafe(url);
     await openUrl(url);
@@ -66,7 +72,22 @@ const tauriBackend: Backend = {
 
 function demoBackend(): Backend {
   const calendars = demoCalendars();
-  const events = demoEvents(new Date());
+  let events = demoEvents(new Date());
+  let nextId = 100;
+  const fromInput = (id: string, input: EventInput): CalEvent => ({
+    id,
+    calendar_id: input.calendar_id,
+    title: input.title,
+    description: input.description,
+    location: input.location,
+    start: input.start,
+    end: input.end,
+    status: "confirmed",
+    conference: input.add_video_conference
+      ? { kind: "google_meet", join_url: "https://meet.google.com/new-demo-call" }
+      : null,
+    html_link: null,
+  });
   let accounts = demoAccounts();
   const status: SyncStatus = { running: false, last_success: new Date().toISOString(), errors: [], needs_reauth: [] };
   return {
@@ -88,6 +109,20 @@ function demoBackend(): Backend {
     setCalendarVisible: async (id, visible) => {
       const cal = calendars.find((c) => c.id === id);
       if (cal) cal.visible = visible;
+    },
+    createEvent: async (input) => {
+      const event = fromInput(String(nextId++), input);
+      events = [...events, event];
+      return structuredClone(event);
+    },
+    updateEvent: async (id, input) => {
+      const previous = events.find((e) => e.id === id && e.calendar_id === input.calendar_id);
+      const event = { ...fromInput(id, input), conference: previous?.conference ?? null };
+      events = events.map((e) => (e === previous ? event : e));
+      return structuredClone(event);
+    },
+    deleteEvent: async (calendarId, id) => {
+      events = events.filter((e) => !(e.id === id && e.calendar_id === calendarId));
     },
     openExternal: async (url) => {
       assertSafe(url);

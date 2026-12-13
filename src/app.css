@@ -1,40 +1,72 @@
-/* Palette inspirée de libadwaita (GNOME), clair et sombre. */
+/*
+ * Identité visuelle : libadwaita (GNOME 47+), clair et sombre.
+ * Couleurs nommées comme dans la feuille de style d'Adwaita pour garder la
+ * correspondance avec la référence (GNOME Calendar).
+ */
 :root {
-  --accent: #3584e4;
+  --accent: #1c71d8;
+  --accent-bg: #3584e4;
   --accent-fg: #ffffff;
   --window-bg: #fafafb;
   --view-bg: #ffffff;
-  --sidebar-bg: #ebebed;
   --headerbar-bg: #ffffff;
-  --fg: #1e1e20;
-  --fg-dim: rgb(30 30 32 / 0.55);
+  --sidebar-bg: #ebebed;
+  --card-bg: #ffffff;
+  --dialog-bg: #fafafb;
+  --popover-bg: #ffffff;
+  --entry-bg: rgb(0 0 6 / 0.06);
+  --fg: rgb(0 0 6 / 0.8);
+  --fg-dim: rgb(0 0 6 / 0.55);
   --border: rgb(0 0 6 / 0.1);
   --hover: rgb(0 0 6 / 0.06);
+  --active: rgb(0 0 6 / 0.12);
   --today-bg: rgb(53 132 228 / 0.12);
-  --shadow: 0 1px 3px rgb(0 0 6 / 0.12), 0 6px 24px rgb(0 0 6 / 0.12);
-  --radius: 10px;
+  --switch-off: rgb(0 0 6 / 0.15);
+  --error: #c01c28;
+  --warning: #9c6e03;
+  --backdrop: rgb(0 0 6 / 0.25);
+  --shadow: 0 1px 3px rgb(0 0 6 / 0.1), 0 4px 16px rgb(0 0 6 / 0.12);
+  --shadow-dialog: 0 2px 6px rgb(0 0 6 / 0.08), 0 12px 48px rgb(0 0 6 / 0.2);
+  --radius: 9px;
+  --radius-l: 15px;
+  --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   color-scheme: light dark;
-  font-family: "Segoe UI Variable Text", "Segoe UI", Cantarell, Inter, system-ui, sans-serif;
+  /* Adwaita Sans (GNOME 48) s'il est installé, sinon Inter, puis Windows. */
+  font-family: "Adwaita Sans", Inter, Cantarell, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
+  line-height: 1.4;
+  font-feature-settings: "cv05", "ss03";
   color: var(--fg);
   background: var(--window-bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --accent: #78aeed;
-    --accent-fg: #1e1e20;
+    --accent-bg: #3584e4;
+    --accent-fg: #ffffff;
     --window-bg: #222226;
     --view-bg: #1d1d20;
-    --sidebar-bg: #2e2e32;
     --headerbar-bg: #2e2e32;
+    --sidebar-bg: #2e2e32;
+    --card-bg: rgb(255 255 255 / 0.08);
+    --dialog-bg: #36363a;
+    --popover-bg: #36363a;
+    --entry-bg: rgb(255 255 255 / 0.1);
     --fg: #ffffff;
-    --fg-dim: rgb(255 255 255 / 0.55);
+    --fg-dim: rgb(255 255 255 / 0.6);
     --border: rgb(255 255 255 / 0.1);
     --hover: rgb(255 255 255 / 0.07);
+    --active: rgb(255 255 255 / 0.14);
     --today-bg: rgb(120 174 237 / 0.16);
-    --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 6px 24px rgb(0 0 0 / 0.4);
+    --switch-off: rgb(255 255 255 / 0.2);
+    --error: #ff7b63;
+    --warning: #f8e45c;
+    --backdrop: rgb(0 0 0 / 0.4);
+    --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.35);
+    --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 48px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -51,34 +83,104 @@ body,
   margin: 0;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--accent-bg) 30%, transparent);
+}
+
+/* Boutons « plats » d'Adwaita : fond seulement au survol. */
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font: inherit;
   color: inherit;
   border: none;
   background: transparent;
   border-radius: 6px;
-  padding: 6px 10px;
+  min-height: 30px;
+  padding: 5px 10px;
   cursor: pointer;
+  transition: background 120ms var(--ease);
 }
 
 button:hover {
   background: var(--hover);
 }
 
-button:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
+button:active {
+  background: var(--active);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.icon-only {
+  min-width: 34px;
+  padding: 5px;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-bg) 60%, transparent);
   outline-offset: 1px;
 }
 
+/* Action principale (suggested-action). */
 .pill {
-  background: var(--accent);
+  background: var(--accent-bg);
   color: var(--accent-fg);
-  font-weight: 600;
+  font-weight: 700;
+  padding-inline: 14px;
 }
 
 .pill:hover {
-  background: color-mix(in srgb, var(--accent) 88%, black);
+  background: color-mix(in srgb, var(--accent-bg) 88%, black);
+}
+
+.pill:active {
+  background: color-mix(in srgb, var(--accent-bg) 78%, black);
+}
+
+/* Barres de défilement discrètes, comme les « overlay scrollbars » GNOME. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(128 128 136 / 0.45) transparent;
+}
+
+/* Ouvertures en fondu (dialogues, popovers). */
+dialog[open],
+[popover]:popover-open {
+  animation: pop-in 160ms var(--ease);
+}
+
+dialog[open]::backdrop {
+  animation: fade-in 160ms var(--ease);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: préférence d'accessibilité, doit l'emporter partout */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: idem */
+    transition: none !important;
+  }
 }
 
 .visually-hidden {

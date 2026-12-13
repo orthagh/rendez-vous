@@ -74,3 +74,57 @@ test("la vue choisie est retenue au rechargement", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("grid", { name: "Vue du jour" })).toBeVisible();
 });
+
+test("crée, modifie puis supprime un événement", async ({ page }) => {
+  await page.getByRole("button", { name: "Nouvel événement" }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByLabel("Titre").fill("Coiffeur");
+  await editor.getByLabel("Date de début").fill("2026-12-16");
+  await editor.getByLabel("Heure de début").fill("14:00");
+  await editor.getByRole("button", { name: "Créer" }).click();
+  await expect(editor).toBeHidden();
+
+  await page.getByRole("radio", { name: /Agenda/ }).click();
+  await page.getByRole("button", { name: "Changer de date" }).click();
+  await page.locator("#date-jump input[type=date]").fill("2026-12-16");
+  const item = page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Coiffeur/ });
+  await expect(item).toContainText("14:00 – 15:00");
+
+  await item.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Modifier" }).click();
+  await page.getByRole("dialog").getByLabel("Titre").fill("Coiffeur (déplacé)");
+  await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
+  const renamed = page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Coiffeur \(déplacé\)/ });
+  await expect(renamed).toBeVisible();
+
+  await renamed.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Modifier" }).click();
+  await page.getByRole("button", { name: "Supprimer l'événement" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await expect(renamed).toHaveCount(0);
+});
+
+test("l'agenda de ma femme est en lecture seule", async ({ page }) => {
+  await page.getByRole("radio", { name: /Agenda/ }).click();
+  await page.getByLabel("Agenda", { exact: true }).getByRole("button", { name: /Yoga/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Modifier" })).toHaveCount(0);
+});
+
+test("saute à un mois précis depuis le titre", async ({ page }) => {
+  await page.keyboard.press("m");
+  await page.getByRole("button", { name: "Changer de date" }).click();
+  await page.getByRole("button", { name: "Année suivante" }).click();
+  await page.getByRole("button", { name: "mars" }).click();
+  const year = new Date().getFullYear() + 1;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`mars ${year}`);
+});
+
+test("la barre latérale se masque en fenêtre étroite", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(page.locator("aside")).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(page.locator("aside")).toBeHidden();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(page.locator("aside")).toBeVisible();
+});

@@ -1,21 +1,40 @@
 <script lang="ts">
 import type { ViewKind } from "../dates";
 import type { SyncStatus } from "../types";
+import DateJump from "./DateJump.svelte";
+import Icon from "./Icon.svelte";
 
 interface Props {
   title: string;
+  focus: Date;
   view: ViewKind;
   demo: boolean;
   sync: SyncStatus | null;
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
+  onPick: (day: Date) => void;
   onView: (view: ViewKind) => void;
   onSync: () => void;
+  onNew: () => void;
   onToggleSidebar: () => void;
 }
 
-const { title, view, demo, sync, onPrevious, onNext, onToday, onView, onSync, onToggleSidebar }: Props = $props();
+const {
+  title,
+  focus,
+  view,
+  demo,
+  sync,
+  onPrevious,
+  onNext,
+  onToday,
+  onPick,
+  onView,
+  onSync,
+  onNew,
+  onToggleSidebar,
+}: Props = $props();
 
 const views: { kind: ViewKind; label: string; key: string }[] = [
   { kind: "day", label: "Jour", key: "J" },
@@ -37,12 +56,15 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
 
 <header>
   <div class="start">
-    <button aria-label="Afficher ou masquer la barre latérale" onclick={onToggleSidebar}>☰</button>
-    <button onclick={onToday} title="Aujourd'hui (T)">Aujourd'hui</button>
-    <button aria-label="Période précédente" title="Période précédente (Page précédente)" onclick={onPrevious}>‹</button>
-    <button aria-label="Période suivante" title="Période suivante (Page suivante)" onclick={onNext}>›</button>
+    <button aria-label="Afficher ou masquer la barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+    <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+    <button onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
+      <span class="today-label">Aujourd'hui</span><span class="today-icon"><Icon name="calendar" /></span>
+    </button>
+    <button aria-label="Période précédente" title="Période précédente (Page précédente)" class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
+    <button aria-label="Période suivante" title="Période suivante (Page suivante)" class="icon-only" onclick={onNext}><Icon name="next" /></button>
   </div>
-  <h1>{title}</h1>
+  <div class="center"><DateJump {title} {focus} {onPick} /></div>
   <div class="end">
     {#if demo}<span class="badge" title="Hors de Tauri : données fictives">Démo</span>{/if}
     <div class="switcher" role="radiogroup" aria-label="Vue">
@@ -67,7 +89,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
       disabled={sync?.running}
       onclick={onSync}
     >
-      ↻
+      <Icon name="refresh" />
     </button>
   </div>
 </header>
@@ -82,7 +104,6 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     padding: 0 8px;
     background: var(--headerbar-bg);
     border-bottom: 1px solid var(--border);
-    container-type: inline-size;
   }
 
   .start,
@@ -98,17 +119,10 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     gap: 6px;
   }
 
-  h1 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  h1::first-letter {
-    text-transform: uppercase;
+  .center {
+    min-width: 0;
+    display: flex;
+    justify-content: center;
   }
 
   .switcher {
@@ -129,7 +143,8 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     box-shadow: 0 1px 2px rgb(0 0 6 / 0.15);
   }
 
-  .short {
+  .short,
+  .today-icon {
     display: none;
   }
 
@@ -139,7 +154,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   }
 
   .sync.problem {
-    color: #c64600;
+    color: var(--warning);
   }
 
   .sync.running {
@@ -161,7 +176,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     color: var(--accent);
   }
 
-  @container (max-width: 760px) {
+  @media (max-width: 860px) {
     .full {
       display: none;
     }
@@ -172,7 +187,7 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   }
 
   /* Téléphone ou fenêtre réduite : le titre prend la place restante. */
-  @container (max-width: 520px) {
+  @media (max-width: 560px) {
     header {
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 4px;
@@ -184,8 +199,13 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
       padding: 4px 6px;
     }
 
-    .badge {
+    .badge,
+    .today-label {
       display: none;
+    }
+
+    .today-icon {
+      display: inline-flex;
     }
   }
 </style>

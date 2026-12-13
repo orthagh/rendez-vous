@@ -9,9 +9,16 @@ interface Props {
   colorOf: Map<string, string>;
   onSelect: (e: CalEvent) => void;
   onOpenDay: (key: DayKey) => void;
+  /** Clic dans le vide d'une case : nouvel événement ce jour-là. */
+  onCreate: (day: Date) => void;
 }
 
-const { days, month, events, colorOf, onSelect, onOpenDay }: Props = $props();
+const { days, month, events, colorOf, onSelect, onOpenDay, onCreate }: Props = $props();
+
+function createOn(e: MouseEvent, key: DayKey) {
+  const target = e.target as Element;
+  if (target === e.currentTarget || target.tagName === "UL") onCreate(parseDayKey(key));
+}
 
 const todayKey = dayKey(new Date());
 const byDay = $derived(eventsByDay(events, days));
@@ -31,12 +38,15 @@ const MAX_VISIBLE = 3;
     {#each days as key (key)}
       {@const date = parseDayKey(key)}
       {@const list = byDay.get(key) ?? []}
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="cell"
         role="gridcell"
         class:other-month={date.getMonth() + 1 !== month}
         class:today={key === todayKey}
         data-day={key}
+        tabindex="-1"
+        onclick={(e) => createOn(e, key)}
       >
         <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
         <ul>
@@ -92,6 +102,7 @@ const MAX_VISIBLE = 3;
   }
 
   .cell {
+    cursor: cell;
     border-top: 1px solid var(--border);
     border-left: 1px solid var(--border);
     padding: 4px;
@@ -113,11 +124,12 @@ const MAX_VISIBLE = 3;
   }
 
   .today .day-number {
-    background: var(--accent);
+    background: var(--accent-bg);
     color: var(--accent-fg);
   }
 
   .day-number {
+    min-height: 0;
     display: inline-grid;
     place-items: center;
     min-width: 24px;
@@ -138,6 +150,8 @@ const MAX_VISIBLE = 3;
 
   .event {
     display: flex;
+    justify-content: flex-start;
+    min-height: 0;
     align-items: center;
     gap: 6px;
     width: 100%;
@@ -177,6 +191,7 @@ const MAX_VISIBLE = 3;
   }
 
   .more {
+    min-height: 0;
     font-size: 11px;
     color: var(--fg-dim);
     padding: 0 6px;

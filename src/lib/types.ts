@@ -33,6 +33,19 @@ export interface CalEvent {
   status: "confirmed" | "tentative" | "cancelled";
   conference: Conference | null;
   html_link: string | null;
+  /** Renseigné pour une occurrence d'un événement récurrent. */
+  recurring_event_id?: string | null;
+}
+
+/** Champs envoyés pour créer ou modifier un événement. */
+export interface EventInput {
+  calendar_id: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  start: EventTime;
+  end: EventTime;
+  add_video_conference: boolean;
 }
 
 export interface Account {

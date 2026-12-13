@@ -111,6 +111,16 @@ pub trait EventStore: Send + Sync {
 
     fn sync_cursor(&self, calendar: &CalendarId) -> Result<Option<SyncCursor>, StoreError>;
 
+    /// Un événement du cache.
+    fn event(&self, calendar: &CalendarId, id: &EventId) -> Result<Option<Event>, StoreError>;
+
+    /// Enregistre un événement écrit depuis l'appli, sans toucher au curseur
+    /// de synchronisation (la prochaine sync le renverra, sans effet).
+    fn put_event(&self, event: &Event) -> Result<(), StoreError>;
+
+    /// Retire un événement supprimé depuis l'appli.
+    fn remove_event(&self, calendar: &CalendarId, id: &EventId) -> Result<(), StoreError>;
+
     /// Applique un lot de changements et enregistre son curseur, de façon
     /// atomique.
     fn apply_changes(&self, calendar: &CalendarId, batch: &SyncBatch) -> Result<(), StoreError>;

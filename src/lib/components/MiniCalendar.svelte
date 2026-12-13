@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, monthGrid, parseDayKey } from "../dates";
+import Icon from "./Icon.svelte";
 
 interface Props {
   /** Jour mis en avant dans les vues. */
@@ -35,9 +36,9 @@ function shift(delta: number) {
 
 <div class="mini" aria-label="Mini-calendrier">
   <div class="nav">
-    <button aria-label="Mois précédent (mini-calendrier)" onclick={() => shift(-1)}>‹</button>
+    <button aria-label="Mois précédent (mini-calendrier)" class="icon-only" onclick={() => shift(-1)}><Icon name="previous" /></button>
     <span class="title">{title}</span>
-    <button aria-label="Mois suivant (mini-calendrier)" onclick={() => shift(1)}>›</button>
+    <button aria-label="Mois suivant (mini-calendrier)" class="icon-only" onclick={() => shift(1)}><Icon name="next" /></button>
   </div>
   <div class="grid">
     {#each initials as initial, i (i)}
@@ -119,7 +120,7 @@ function shift(delta: number) {
   }
 
   .day.focus {
-    background: var(--accent);
+    background: var(--accent-bg);
     color: var(--accent-fg);
     border-radius: 999px;
   }

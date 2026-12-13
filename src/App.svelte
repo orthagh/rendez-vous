@@ -3,7 +3,9 @@ import { onMount } from "svelte";
 import { backend } from "./lib/backend";
 import AgendaView from "./lib/components/AgendaView.svelte";
 import EventDetails from "./lib/components/EventDetails.svelte";
+import EventEditor from "./lib/components/EventEditor.svelte";
 import HeaderBar from "./lib/components/HeaderBar.svelte";
+import Icon from "./lib/components/Icon.svelte";
 import MonthView from "./lib/components/MonthView.svelte";
 import Sidebar from "./lib/components/Sidebar.svelte";
 import TimeGrid from "./lib/components/TimeGrid.svelte";
@@ -19,6 +21,8 @@ import {
   viewDays,
   viewTitle,
 } from "./lib/dates";
+import { type EventForm, formFromEvent, formToInput, newForm, nextHalfHour } from "./lib/editor";
+import { descriptionHtml } from "./lib/sanitize";
 import type { Account, CalEvent, Calendar, GoogleSetup, SyncStatus } from "./lib/types";
 
 const VIEW_KEY = "rendez-vous.view";
@@ -33,17 +37,24 @@ let calendars = $state<Calendar[]>([]);
 let events = $state<CalEvent[]>([]);
 let upcoming = $state<CalEvent[]>([]);
 let selected = $state<CalEvent | null>(null);
+/** Éditeur ouvert : création, ou modification de `event`. */
+let editing = $state<{ form: EventForm; event: CalEvent | null } | null>(null);
+const LAST_CALENDAR_KEY = "rendez-vous.last-calendar";
 let sync = $state<SyncStatus | null>(null);
 let setup = $state<GoogleSetup | null>(null);
 let loginPending = $state(false);
 let loaded = $state(false);
-let sidebarOpen = $state(window.innerWidth > 720);
+/** En dessous, la barre latérale passe en surimpression et se masque seule. */
+const NARROW = "(max-width: 800px)";
+let narrow = $state(window.matchMedia(NARROW).matches);
+let sidebarOpen = $state(!window.matchMedia(NARROW).matches);
 let error = $state<string | null>(null);
 
 const days = $derived(viewDays(view, focus));
 const visibleIds = $derived(new Set(calendars.filter((c) => c.visible).map((c) => c.id)));
 const visibleEvents = $derived(events.filter((e) => visibleIds.has(e.calendar_id)));
 const colorOf = $derived(new Map(calendars.map((c) => [c.id, c.color])));
+const writable = $derived(calendars.filter((c) => c.access_role === "owner" || c.access_role === "writer"));
 const busyDays = $derived(new Set<DayKey>(visibleEvents.flatMap((e) => eventDays(e))));
 
 async function loadAccounts() {
@@ -101,7 +112,15 @@ onMount(() => {
     if (accounts.length > 0 && Date.now() - last > 60_000) syncNow();
   };
   window.addEventListener("focus", onFocus);
+  // Fenêtre rétrécie : masquer la barre latérale ; élargie : la rouvrir.
+  const media = window.matchMedia(NARROW);
+  const onMedia = (e: MediaQueryListEvent) => {
+    narrow = e.matches;
+    sidebarOpen = !e.matches;
+  };
+  media.addEventListener("change", onMedia);
   return () => {
+    media.removeEventListener("change", onMedia);
     window.removeEventListener("focus", onFocus);
     for (const p of unlisten) p.then((stop) => stop());
   };
@@ -144,6 +163,55 @@ async function toggleCalendar(id: string, visible: boolean) {
   calendars = calendars.map((c) => (c.id === id ? { ...c, visible } : c));
 }
 
+/** Agenda proposé par défaut : le dernier utilisé, sinon un agenda principal. */
+function defaultCalendarId(): string {
+  const last = localStorage.getItem(LAST_CALENDAR_KEY);
+  if (last && writable.some((c) => c.id === last)) return last;
+  return (writable.find((c) => c.primary) ?? writable[0])?.id ?? "";
+}
+
+function newEvent(start: Date = nextHalfHour()) {
+  if (writable.length === 0) {
+    error = "Aucun agenda modifiable : connecte un compte Google.";
+    return;
+  }
+  selected = null;
+  editing = { form: newForm(start, defaultCalendarId()), event: null };
+}
+
+/** Clic sur un jour du mois : 9 h ce jour-là (ou la prochaine demi-heure aujourd'hui). */
+function newEventOn(day: Date) {
+  const isToday = dayKey(day) === dayKey(new Date());
+  const start = isToday ? nextHalfHour() : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9);
+  newEvent(start);
+}
+
+function editEvent(event: CalEvent) {
+  selected = null;
+  editing = { form: formFromEvent(event), event };
+}
+
+async function saveEvent(form: EventForm) {
+  const target = editing?.event;
+  const input = formToInput(form);
+  if (target) {
+    // Description HTML non éditée ici : renvoyer l'originale telle quelle.
+    if (target.description && descriptionHtml(target.description) !== null) input.description = target.description;
+    await backend.updateEvent(target.id, input);
+  } else {
+    await backend.createEvent(input);
+    localStorage.setItem(LAST_CALENDAR_KEY, form.calendar_id);
+  }
+  await load();
+}
+
+async function deleteEvent() {
+  const target = editing?.event;
+  if (!target) return;
+  await backend.deleteEvent(target.calendar_id, target.id);
+  await load();
+}
+
 function openDay(key: DayKey) {
   focus = parseDayKey(key);
   view = "day";
@@ -151,19 +219,28 @@ function openDay(key: DayKey) {
 
 function pick(day: Date) {
   focus = day;
-  if (window.innerWidth <= 720) sidebarOpen = false;
+  if (narrow) sidebarOpen = false;
+}
+
+function select(e: CalEvent) {
+  selected = e;
+  if (narrow) sidebarOpen = false;
 }
 
 const VIEW_KEYS: Record<string, ViewKind> = { j: "day", s: "week", m: "month", a: "agenda" };
 
 function onKeydown(e: KeyboardEvent) {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (selected) return;
+  if (selected || editing || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   const key = e.key.toLowerCase();
   if (e.key === "PageUp") focus = shiftFocus(view, focus, -1);
   else if (e.key === "PageDown") focus = shiftFocus(view, focus, 1);
   else if (key === "t") focus = new Date();
-  else if (key in VIEW_KEYS) view = VIEW_KEYS[key] ?? view;
+  else if (key === "g") document.getElementById("date-jump")?.showPopover();
+  else if (key === "n") {
+    e.preventDefault();
+    newEvent();
+  } else if (key in VIEW_KEYS) view = VIEW_KEYS[key] ?? view;
 }
 
 const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
@@ -174,14 +251,17 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
 <div class="window">
   <HeaderBar
     title={viewTitle(view, focus)}
+    {focus}
     {view}
     demo={backend.demo}
     {sync}
     onPrevious={() => (focus = shiftFocus(view, focus, -1))}
     onNext={() => (focus = shiftFocus(view, focus, 1))}
     onToday={() => (focus = new Date())}
+    onPick={(day) => (focus = day)}
     onView={(v) => (view = v)}
     onSync={syncNow}
+    onNew={() => newEvent()}
     onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
   />
   <div class="body">
@@ -197,18 +277,21 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
         {setup}
         {loginPending}
         onToggle={toggleCalendar}
-        onSelect={(e) => (selected = e)}
+        onSelect={select}
         onPick={pick}
         onAddAccount={addAccount}
         onCancelLogin={() => backend.cancelLogin()}
         onRemoveAccount={removeAccount}
       />
+      {#if narrow}
+        <button class="scrim" aria-label="Fermer la barre latérale" onclick={() => (sidebarOpen = false)}></button>
+      {/if}
     {/if}
     <main>
       {#if error}
         <p role="alert" class="error">
           {error}
-          <button aria-label="Masquer l'erreur" onclick={() => (error = null)}>✕</button>
+          <button class="icon-only" aria-label="Masquer l'erreur" onclick={() => (error = null)}><Icon name="close" /></button>
         </p>
       {/if}
       {#if showWelcome}
@@ -220,11 +303,11 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
           onOpenConfigDir={() => backend.openConfigDir()}
         />
       {:else if view === "month"}
-        <MonthView {days} month={focus.getMonth() + 1} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} />
+        <MonthView {days} month={focus.getMonth() + 1} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEventOn} />
       {:else if view === "agenda"}
         <AgendaView {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} />
       {:else}
-        <TimeGrid {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} />
+        <TimeGrid {days} events={visibleEvents} {colorOf} onSelect={(e) => (selected = e)} onOpenDay={openDay} onCreate={newEvent} />
       {/if}
     </main>
   </div>
@@ -234,6 +317,19 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
       calendar={calendars.find((c) => c.id === selected?.calendar_id)}
       onClose={() => (selected = null)}
       onOpen={(url) => backend.openExternal(url).catch((e) => (error = String(e)))}
+      onEdit={writable.some((c) => c.id === selected?.calendar_id) ? () => selected && editEvent(selected) : undefined}
+    />
+  {/if}
+  {#if editing}
+    <EventEditor
+      initial={editing.form}
+      mode={editing.event ? "edit" : "create"}
+      calendars={editing.event ? calendars.filter((c) => c.id === editing?.event?.calendar_id) : writable}
+      recurring={!!editing.event?.recurring_event_id}
+      richDescription={!!editing.event?.description && descriptionHtml(editing.event.description) !== null}
+      onSave={saveEvent}
+      onDelete={editing.event ? deleteEvent : undefined}
+      onClose={() => (editing = null)}
     />
   {/if}
 </div>
@@ -266,16 +362,26 @@ const showWelcome = $derived(loaded && !backend.demo && accounts.length === 0);
     margin: 8px;
     padding: 4px 4px 4px 12px;
     border-radius: var(--radius);
-    background: #e01b2422;
+    background: color-mix(in srgb, var(--error) 14%, transparent);
   }
 
   /* Fenêtre étroite : la barre latérale passe en surimpression. */
-  @media (max-width: 720px) {
+  @media (max-width: 800px) {
     .body :global(aside) {
       position: absolute;
       inset: 48px auto 0 0;
       z-index: 5;
       box-shadow: var(--shadow);
     }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 48px 0 0;
+    z-index: 4;
+    padding: 0;
+    border-radius: 0;
+    background: rgb(0 0 6 / 0.2);
+    cursor: default;
   }
 </style>

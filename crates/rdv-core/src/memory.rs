@@ -97,6 +97,31 @@ impl EventStore for InMemoryStore {
         Ok(self.lock()?.cursors.get(calendar).cloned())
     }
 
+    fn event(&self, calendar: &CalendarId, id: &EventId) -> Result<Option<Event>, StoreError> {
+        Ok(self
+            .lock()?
+            .events
+            .get(calendar)
+            .and_then(|events| events.get(id))
+            .cloned())
+    }
+
+    fn put_event(&self, event: &Event) -> Result<(), StoreError> {
+        self.lock()?
+            .events
+            .entry(event.calendar_id.clone())
+            .or_default()
+            .insert(event.id.clone(), event.clone());
+        Ok(())
+    }
+
+    fn remove_event(&self, calendar: &CalendarId, id: &EventId) -> Result<(), StoreError> {
+        if let Some(events) = self.lock()?.events.get_mut(calendar) {
+            events.remove(id);
+        }
+        Ok(())
+    }
+
     fn apply_changes(&self, calendar: &CalendarId, batch: &SyncBatch) -> Result<(), StoreError> {
         let mut s = self.lock()?;
         let events = s.events.entry(calendar.clone()).or_default();

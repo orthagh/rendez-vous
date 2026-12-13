@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type DayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
 import type { Account, CalEvent, Calendar, GoogleSetup } from "../types";
+import Icon from "./Icon.svelte";
 import MiniCalendar from "./MiniCalendar.svelte";
 
 interface Props {
@@ -95,7 +96,7 @@ let confirmRemove = $state<string | null>(null);
           <button class="danger" onclick={() => onRemoveAccount(account.id)}>Retirer ?</button>
           <button onclick={() => (confirmRemove = null)}>Non</button>
         {:else}
-          <button class="icon" aria-label="Retirer le compte {account.email}" title="Retirer le compte" onclick={() => (confirmRemove = account.id)}>✕</button>
+          <button class="icon" aria-label="Retirer le compte {account.email}" title="Retirer le compte" onclick={() => (confirmRemove = account.id)}><Icon name="close" size={14} /></button>
         {/if}
       </div>
       {#if account.needs_reauth}
@@ -128,7 +129,7 @@ let confirmRemove = $state<string | null>(null);
       <p class="hint">Termine la connexion dans ton navigateur…</p>
       <button onclick={onCancelLogin}>Annuler</button>
     {:else}
-      <button onclick={onAddAccount}>＋ Ajouter un compte Google</button>
+      <button onclick={onAddAccount}><Icon name="add" />Ajouter un compte Google</button>
     {/if}
   </section>
 </aside>
@@ -178,7 +179,7 @@ let confirmRemove = $state<string | null>(null);
   }
 
   .danger {
-    color: #e01b24;
+    color: var(--error);
     font-weight: 600;
   }
 
@@ -197,7 +198,7 @@ let confirmRemove = $state<string | null>(null);
   }
 
   .warn {
-    color: #c64600;
+    color: var(--warning);
   }
 
   .link {
@@ -218,11 +219,14 @@ let confirmRemove = $state<string | null>(null);
 
   .add button {
     width: 100%;
+    justify-content: flex-start;
     text-align: left;
   }
 
   .agenda button {
     display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
     gap: 8px;
     width: 100%;
     text-align: left;
