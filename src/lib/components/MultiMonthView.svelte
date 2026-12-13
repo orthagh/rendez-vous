@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventKey, eventsByDay, isAllDay, monthGrid, parseDayKey, startDate } from "../dates";
 import type { CalEvent } from "../types";
+import Icon from "./Icon.svelte";
 
 interface Props {
   /** Mois affichés (3 pour un trimestre, 12 pour une année). */
@@ -80,6 +81,7 @@ function createOn(e: MouseEvent, key: DayKey) {
               class="cell"
               class:other
               class:today={key === todayKey}
+              class:weekend={date.getDay() === 0 || date.getDay() === 6}
               role="gridcell"
               tabindex="-1"
               onclick={(e) => createOn(e, key)}
@@ -96,7 +98,7 @@ function createOn(e: MouseEvent, key: DayKey) {
                     title="{isAllDay(event) ? '' : `${timeFmt.format(startDate(event))} `}{event.title}"
                     onclick={() => onSelect(event)}
                   >
-                    {event.title || "(Sans titre)"}
+                    {#if event.conference}<span class="cam"><Icon name="video" size={11} /></span>{/if}{event.title || "(Sans titre)"}
                   </button>
                 {/each}
                 {#if list.length > MAX_TITLES}
@@ -127,6 +129,43 @@ function createOn(e: MouseEvent, key: DayKey) {
     gap: 12px 28px;
     align-content: start;
     padding: 12px 28px 28px;
+  }
+
+  /* Grand écran : les 12 mois occupent toute la place (4 × 3), les jours
+   * grandissent avec la fenêtre. */
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .months.dense {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      align-content: stretch;
+      gap: 1.5vh 3vw;
+      padding: 1.5vh 3vw 2.5vh;
+      overflow: hidden;
+    }
+
+    .dense .mini-day {
+      min-height: 0;
+      font-size: clamp(var(--text-xs), 0.55vw + 0.45vh, var(--text-l));
+    }
+
+    .dense .mini-day.today .n {
+      width: 1.9em;
+      height: 1.9em;
+    }
+
+    .dense h2 button {
+      font-size: clamp(var(--text-m), 0.6vw + 0.5vh, var(--text-xl));
+      padding-block: 0.3vh;
+    }
+
+    .dense .initial {
+      font-size: clamp(var(--text-2xs), 0.4vw + 0.35vh, var(--text-s));
+    }
+
+    .dense .dots span {
+      width: 5px;
+      height: 5px;
+    }
   }
 
   .month {
@@ -183,6 +222,8 @@ function createOn(e: MouseEvent, key: DayKey) {
 
   .mini-day.weekend {
     color: var(--fg-dim);
+    background: var(--weekend-bg);
+    border-radius: 0;
   }
 
   .mini-day.other {
@@ -223,6 +264,16 @@ function createOn(e: MouseEvent, key: DayKey) {
     padding: 2px 3px 4px;
     border-top: 1px solid var(--border);
     cursor: cell;
+  }
+
+  .cell.weekend {
+    background: var(--weekend-bg);
+  }
+
+  .cam {
+    display: inline-flex;
+    vertical-align: -1px;
+    margin-right: 3px;
   }
 
   /* Jours des mois voisins : déjà affichés dans leur propre mois. */

@@ -68,11 +68,12 @@ export function demoEvents(today: Date): CalEvent[] {
     },
     { ...base, id: "3", calendar_id: "femme", title: "Yoga", start: at(2, 19), end: at(2, 20) },
     // Lieux de travail, affichés discrètement comme dans Google Agenda.
-    ...[0, 1, 2, 3, 4].map((d) => ({
+    ...[0, 1, 2, 3, 4, 5].map((d) => ({
       ...base,
       id: `lieu-${d}`,
       calendar_id: "pro",
-      title: d % 2 === 0 ? "Bureau" : "Domicile",
+      // Deux jours de suite au même lieu : une seule bande continue.
+      title: d === 2 || d === 3 ? "Domicile" : "Bureau",
       kind: "working_location" as const,
       start: allDay(d),
       end: allDay(d + 1),

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventKey, eventsByDay, formatStart, isAllDay, parseDayKey } from "../dates";
+import { type PlaceRun, placeIcon, placeRuns } from "../places";
 import type { CalEvent } from "../types";
 import Icon from "./Icon.svelte";
 
@@ -28,14 +29,17 @@ const byDay = $derived(
     days,
   ),
 );
-/** Lieux de travail : mention discrète à côté du numéro du jour. */
-const places = $derived(
-  eventsByDay(
-    events.filter((e) => e.kind === "working_location" && e.status !== "cancelled"),
-    days,
-  ),
-);
-const placeIcon = (title: string) => (/domicile|maison|home|télétravail/i.test(title) ? "home" : "building");
+/** Lieux de travail : bande fine, continue d'un jour à l'autre sur une même semaine. */
+const placeOf = $derived.by(() => {
+  const out = new Map<DayKey, { run: PlaceRun; first: boolean; last: boolean }>();
+  for (const run of placeRuns(events, days, 7)) {
+    for (let i = run.start; i < run.start + run.span; i++) {
+      const key = days[i];
+      if (key) out.set(key, { run, first: i === run.start, last: i === run.start + run.span - 1 });
+    }
+  }
+  return out;
+});
 const weekdays = Array.from({ length: 7 }, (_, i) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(new Date(2026, 10, 30 + i)),
 );
@@ -58,18 +62,26 @@ const MAX_VISIBLE = 3;
         role="gridcell"
         class:other-month={date.getMonth() + 1 !== month}
         class:today={key === todayKey}
+        class:weekend={date.getDay() === 0 || date.getDay() === 6}
         data-day={key}
         tabindex="-1"
         onclick={(e) => createOn(e, key)}
       >
-        <div class="head">
-          <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
-          {#each (places.get(key) ?? []).slice(0, 1) as place (eventKey(place))}
-            <button class="place" title="Lieu de travail : {place.title}" onclick={() => onSelect(place)}>
-              <Icon name={placeIcon(place.title)} size={12} /><span>{place.title}</span>
+        <button class="day-number" aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}" onclick={() => onOpenDay(key)}>{date.getDate()}</button>
+        {#if placeOf.get(key)}
+          {@const p = placeOf.get(key)}
+          {#if p}
+            <button
+              class="place"
+              class:first={p.first}
+              class:last={p.last}
+              title="Lieu de travail : {p.run.title}"
+              onclick={() => onSelect(p.run.event)}
+            >
+              {#if p.first}<Icon name={placeIcon(p.run.title)} size={12} /><span>{p.run.title}</span>{/if}
             </button>
-          {/each}
-        </div>
+          {/if}
+        {/if}
         <ul>
           {#each list.slice(0, MAX_VISIBLE) as event (eventKey(event))}
             <li>
@@ -81,6 +93,7 @@ const MAX_VISIBLE = 3;
               >
                 <span class="dot" aria-hidden="true"></span>
                 {#if !isAllDay(event)}<span class="time">{formatStart(event)}</span>{/if}
+                {#if event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}
                 <span class="title">{event.title}</span>
               </button>
             </li>
@@ -129,7 +142,9 @@ const MAX_VISIBLE = 3;
     border-left: 1px solid var(--border);
     padding: 4px;
     min-height: 0;
-    overflow: hidden;
+    /* Laisse dépasser d'un pixel (la bordure) les bandes de lieu. */
+    overflow: clip;
+    overflow-clip-margin: 1px;
   }
 
   .cell:nth-child(7n + 1) {
@@ -145,21 +160,51 @@ const MAX_VISIBLE = 3;
     background: color-mix(in srgb, var(--today-bg) 60%, transparent);
   }
 
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
+  .weekend {
+    background-color: var(--weekend-bg);
   }
 
+  /* Bande de lieu : déborde sur la bordure et les marges des cases voisines
+   * pour former une ligne continue sur la semaine. */
   .place {
-    display: inline-flex;
-    gap: 3px;
-    min-width: 0;
-    min-height: 0;
-    padding: 0 4px;
+    display: flex;
+    justify-content: flex-start;
+    gap: 4px;
+    width: calc(100% + 9px);
+    min-height: 18px;
+    margin: 2px 0 2px -5px;
+    padding: 0 6px;
     font-size: var(--text-2xs);
     font-weight: var(--weight-medium);
+    color: var(--fg-dim);
+    border-radius: 0;
+    background: var(--hover);
+  }
+
+  .place.first {
+    width: calc(100% + 4px);
+    margin-left: 0;
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+  }
+
+  .place.last {
+    width: calc(100% + 5px);
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+  }
+
+  .place.first.last {
+    width: 100%;
+  }
+
+  .place:hover {
+    background: var(--active);
+  }
+
+  .cam {
+    display: inline-flex;
+    flex: none;
     color: var(--fg-dim);
   }
 
@@ -252,6 +297,7 @@ const MAX_VISIBLE = 3;
     .event .time,
     .event .title,
     .place span,
+    .cam,
     .more {
       display: none;
     }

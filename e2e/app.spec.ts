@@ -144,7 +144,7 @@ test("les lieux de travail restent discrets", async ({ page }) => {
   await page.keyboard.press("s");
   await expect(
     page
-      .getByRole("columnheader")
+      .getByRole("grid", { name: "Vue de la semaine" })
       .getByTitle(/Lieu de travail/)
       .first(),
   ).toBeVisible();

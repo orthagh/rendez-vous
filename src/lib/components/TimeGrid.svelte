@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DayKey, dayKey, eventKey, eventsByDay, formatRange, isTimed, layoutDay, parseDayKey } from "../dates";
+import { placeIcon, placeRuns } from "../places";
 import type { CalEvent } from "../types";
 import Icon from "./Icon.svelte";
 
@@ -89,14 +90,9 @@ const banners = $derived(
     days,
   ),
 );
-/** Lieux de travail (« Bureau », « Domicile ») : une mention sous la date. */
-const places = $derived(
-  eventsByDay(
-    events.filter((e) => e.kind === "working_location" && e.status !== "cancelled"),
-    days,
-  ),
-);
-const placeIcon = (title: string) => (/domicile|maison|home|télétravail/i.test(title) ? "home" : "building");
+/** Lieux de travail (« Bureau », « Domicile ») : bandes continues sous les dates. */
+const places = $derived(placeRuns(events, days));
+const isWeekend = (key: DayKey) => [0, 6].includes(parseDayKey(key).getDay());
 const placed = $derived(new Map(days.map((key) => [key, layoutDay(events, key)])));
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -113,28 +109,40 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 </script>
 
 <div class="timegrid" style:--cols={days.length} style:--hour="{HOUR}px" role="grid" aria-label={days.length === 1 ? "Vue du jour" : "Vue de la semaine"}>
+  <div class="headwrap">
   <div class="row head" role="row">
     <div class="gutter"></div>
     {#each days as key (key)}
       {@const date = parseDayKey(key)}
-      <div role="columnheader">
+      <div role="columnheader" class:weekend={isWeekend(key)}>
         <button class="dayhead" class:today={key === todayKey} onclick={() => onOpenDay(key)} aria-label="Afficher le {date.toLocaleDateString('fr-FR', { dateStyle: 'full' })}">
           <span class="weekday">{headFmt.format(date)}</span>
           <span class="num">{date.getDate()}</span>
         </button>
-        {#each (places.get(key) ?? []).slice(0, 1) as place (eventKey(place))}
-          <button class="place" title="Lieu de travail : {place.title}" onclick={() => onSelect(place)}>
-            <Icon name={placeIcon(place.title)} size={13} /><span>{place.title}</span>
-          </button>
-        {/each}
       </div>
     {/each}
+  </div>
+  {#if places.length > 0}
+    <div class="row places">
+      <div class="gutter"></div>
+      {#each places as run (`${run.start}-${eventKey(run.event)}`)}
+        <button
+          class="place"
+          style:grid-column="{run.start + 2} / span {run.span}"
+          title="Lieu de travail : {run.title}"
+          onclick={() => onSelect(run.event)}
+        >
+          <Icon name={placeIcon(run.title)} size={13} /><span>{run.title}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
   </div>
 
   <div class="row allday" role="row">
     <div class="gutter label">Journée</div>
     {#each days as key (key)}
-      <div class="allday-cell" role="gridcell">
+      <div class="allday-cell" class:weekend={isWeekend(key)} role="gridcell">
         {#each banners.get(key) ?? [] as event (eventKey(event))}
           <button class="banner" style:--cal-color={colorOf.get(event.calendar_id) ?? "var(--accent)"} onclick={() => onSelect(event)}>
             {event.title || "(Sans titre)"}
@@ -155,6 +163,7 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
         <div
           class="column"
           class:today={key === todayKey}
+          class:weekend={isWeekend(key)}
           role="gridcell"
           tabindex="-1"
           data-day={key}
@@ -175,7 +184,9 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
               style:width="calc(100% / {p.columns} - 3px)"
               onclick={() => onSelect(p.event)}
             >
-              <span class="title">{p.event.title || "(Sans titre)"}</span>
+              <span class="title">
+                {#if p.event.conference}<span class="cam" title="Visio"><Icon name="video" size={12} /></span>{/if}{p.event.title || "(Sans titre)"}
+              </span>
               <span class="time">{formatRange(p.event)}</span>
             </button>
           {/each}
@@ -209,14 +220,36 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
 
   /* Même gouttière de défilement partout : colonnes alignées. */
   .head,
+  .places,
   .allday,
   .scroll {
     scrollbar-gutter: stable;
   }
 
-  .head {
-    overflow: hidden;
+  .headwrap {
     border-bottom: 1px solid var(--border);
+  }
+
+  .head,
+  .places {
+    overflow: hidden;
+  }
+
+  .weekend {
+    background-color: var(--weekend-bg);
+  }
+
+  /* Lieux de travail : bande fine, continue sur les jours au même lieu. */
+  .places {
+    padding: 0 0 6px;
+    row-gap: 2px;
+  }
+
+  .places .place {
+    justify-content: center;
+    margin: 0 3px;
+    border-radius: 999px;
+    background: var(--hover);
   }
 
   [role="columnheader"] {
@@ -260,9 +293,9 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
   .place {
     display: inline-flex;
     gap: 4px;
-    max-width: 100%;
+    min-width: 0;
     min-height: 0;
-    padding: 1px 6px;
+    padding: 1px 8px;
     font-size: var(--text-2xs);
     font-weight: var(--weight-medium);
     color: var(--fg-dim);
@@ -389,6 +422,12 @@ const px = (minutes: number) => `${(minutes / 60) * HOUR}px`;
       color-mix(in srgb, var(--cal-color) 18%, var(--view-bg)) 0 6px,
       var(--view-bg) 6px 12px
     );
+  }
+
+  .cam {
+    display: inline-flex;
+    vertical-align: -2px;
+    margin-right: 4px;
   }
 
   .event .title {

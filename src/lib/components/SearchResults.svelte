@@ -1,6 +1,7 @@
 <script lang="ts">
 import { dayKey, eventKey, formatRange, parseDayKey, startDate } from "../dates";
 import type { CalEvent } from "../types";
+import Icon from "./Icon.svelte";
 
 interface Props {
   query: string;
@@ -59,7 +60,7 @@ const sections = $derived.by(() => {
                   <span class="title">{event.title || "(Sans titre)"}</span>
                   {#if event.location}<span class="where">{event.location}</span>{/if}
                 </span>
-                {#if event.conference}<span class="visio">Visio</span>{/if}
+                {#if event.conference}<span class="visio" title="Visio"><Icon name="video" size={14} /></span>{/if}
               </button>
             </li>
           {/each}
@@ -159,12 +160,8 @@ const sections = $derived.by(() => {
   }
 
   .visio {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--today-bg);
-    color: var(--accent);
+    display: inline-flex;
+    color: var(--fg-dim);
   }
 
   @container (max-width: 480px) {

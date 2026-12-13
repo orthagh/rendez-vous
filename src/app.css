@@ -26,6 +26,8 @@
   --active: rgb(0 0 6 / 0.1);
   --selected: rgb(53 132 228 / 0.14);
   --today-bg: rgb(53 132 228 / 0.1);
+  --weekend-bg: rgb(0 0 6 / 0.025);
+  --scrollbar: rgb(0 0 6 / 0.22);
   --switch-off: rgb(0 0 6 / 0.15);
   --error: #c01c28;
   --warning: #8a6100;
@@ -89,6 +91,8 @@
     --active: rgb(255 255 255 / 0.12);
     --selected: rgb(120 174 237 / 0.2);
     --today-bg: rgb(120 174 237 / 0.12);
+    --weekend-bg: rgb(255 255 255 / 0.025);
+    --scrollbar: rgb(255 255 255 / 0.22);
     --switch-off: rgb(255 255 255 / 0.2);
     --error: #ff8a78;
     --warning: #f5d65c;
@@ -209,10 +213,15 @@ textarea {
   background: color-mix(in srgb, var(--accent-bg) 78%, black);
 }
 
-/* Barres de défilement discrètes, comme les « overlay scrollbars » GNOME. */
+/* Barres de défilement discrètes, comme les « overlay scrollbars » GNOME :
+ * fines, invisibles tant que la souris n'est pas sur la zone qui défile. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(128 128 136 / 0.45) transparent;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 /* Ouvertures en fondu (dialogues, popovers). */

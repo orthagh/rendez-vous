@@ -64,24 +64,43 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
 </script>
 
 <header data-tauri-drag-region>
-  {#if !sidebarOpen}
-    <div class="group" data-tauri-drag-region>
-      <button aria-label="Afficher la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
-      <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+  <div class="start" data-tauri-drag-region>
+    {#if !sidebarOpen}
+      <div class="group" data-tauri-drag-region>
+        <button aria-label="Afficher la barre latérale" title="Barre latérale" class="icon-only" onclick={onToggleSidebar}><Icon name="sidebar" /></button>
+        <button aria-label="Nouvel événement" title="Nouvel événement (N)" class="icon-only" onclick={onNew}><Icon name="add" /></button>
+      </div>
+    {/if}
+    <div class="group nav" data-tauri-drag-region>
+      <button class="today" onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
+        <span class="today-label">Aujourd'hui</span><span class="today-icon"><Icon name="calendar" /></span>
+      </button>
+      <button aria-label="Période précédente" title="Période précédente (Page précédente)" class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
+      <button aria-label="Période suivante" title="Période suivante (Page suivante)" class="icon-only" onclick={onNext}><Icon name="next" /></button>
     </div>
-  {/if}
-  <div class="group nav" data-tauri-drag-region>
-    <button class="today" onclick={onToday} title="Aujourd'hui (T)" aria-label="Aujourd'hui">
-      <span class="today-label">Aujourd'hui</span><span class="today-icon"><Icon name="calendar" /></span>
-    </button>
-    <button aria-label="Période précédente" title="Période précédente (Page précédente)" class="icon-only" onclick={onPrevious}><Icon name="previous" /></button>
-    <button aria-label="Période suivante" title="Période suivante (Page suivante)" class="icon-only" onclick={onNext}><Icon name="next" /></button>
+    {#if !sidebarOpen}
+      <div class="title"><DateJump {title} {focus} {onPick} /></div>
+    {/if}
   </div>
-  {#if !sidebarOpen}
-    <div class="title"><DateJump {title} {focus} {onPick} /></div>
-  {/if}
-  <div class="spacer" data-tauri-drag-region></div>
-  <div class="group end" data-tauri-drag-region>
+  <div class="center" data-tauri-drag-region>
+    <div class="switcher" role="radiogroup" aria-label="Vue">
+      {#each views as v (v.kind)}
+        <button
+          role="radio"
+          aria-checked={view === v.kind && !query}
+          class:active={view === v.kind && !query}
+          title="{v.label} ({v.key})"
+          onclick={() => {
+            onQuery("");
+            onView(v.kind);
+          }}
+        >
+          <span class="full">{v.label}</span><span class="short" aria-hidden="true">{v.key}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
+  <div class="end" data-tauri-drag-region>
     {#if demo}<span class="badge" title="Hors de Tauri : données fictives">Démo</span>{/if}
     <label class="search">
       <Icon name="search" size={15} />
@@ -104,22 +123,6 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
         }}
       />
     </label>
-    <div class="switcher" role="radiogroup" aria-label="Vue">
-      {#each views as v (v.kind)}
-        <button
-          role="radio"
-          aria-checked={view === v.kind && !query}
-          class:active={view === v.kind && !query}
-          title="{v.label} ({v.key})"
-          onclick={() => {
-            onQuery("");
-            onView(v.kind);
-          }}
-        >
-          <span class="full">{v.label}</span><span class="short" aria-hidden="true">{v.key}</span>
-        </button>
-      {/each}
-    </div>
     <button
       class="sync icon-only"
       class:running={sync?.running}
@@ -131,19 +134,40 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     >
       <Icon name="refresh" />
     </button>
+    <WindowControls />
   </div>
-  <WindowControls />
 </header>
 
 <style>
+  /* Trois zones : navigation à gauche, sélecteur de vue au centre exact,
+   * recherche et contrôles de fenêtre à droite. */
   header {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     height: var(--header-height);
     padding-left: 10px;
     background: var(--headerbar-bg);
     border-bottom: 1px solid var(--border);
+  }
+
+  .start,
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .end {
+    justify-content: flex-end;
+  }
+
+  .center {
+    display: flex;
+    justify-content: center;
   }
 
   .group {
@@ -164,14 +188,6 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     min-width: 0;
   }
 
-  .spacer {
-    flex: 1;
-    align-self: stretch;
-  }
-
-  .end {
-    gap: 8px;
-  }
 
   .search {
     position: relative;
@@ -187,13 +203,14 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
   }
 
   .search input {
-    width: 200px;
+    width: 180px;
     padding-left: 32px;
     transition: width 160ms var(--ease);
   }
 
-  .search input:focus {
-    width: 260px;
+  .search input:focus,
+  .search input:not(:placeholder-shown) {
+    width: 240px;
   }
 
   .switcher {
@@ -264,13 +281,33 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     .search input {
       width: 150px;
     }
+
+    .search input:focus,
+    .search input:not(:placeholder-shown) {
+      width: 180px;
+    }
   }
 
   /* Fenêtre réduite : la recherche se replie en icône et s'ouvre au focus. */
   @media (max-width: 720px) {
+    /* Plus de centrage exact : le titre se raccourcit pour laisser la place. */
     header {
+      display: flex;
       gap: 4px;
       padding-left: 4px;
+    }
+
+    .start {
+      flex: 1;
+    }
+
+    .start,
+    .end {
+      gap: 2px;
+    }
+
+    .title {
+      flex: 1;
     }
 
     .badge,

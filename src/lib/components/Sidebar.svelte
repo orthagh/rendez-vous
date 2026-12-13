@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type DayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
+import { addDays, type DayKey, dayKey, eventKey, formatStart, isAllDay, startDate } from "../dates";
 import type { Account, CalEvent, Calendar, GoogleSetup } from "../types";
 import Icon from "./Icon.svelte";
 import MiniCalendar from "./MiniCalendar.svelte";
@@ -54,6 +54,23 @@ const soon = $derived(
     .slice(0, 8),
 );
 
+/** « À venir » regroupé par jour : la date n'est écrite qu'une fois. */
+const soonByDay = $derived.by(() => {
+  const today = dayKey(new Date());
+  const tomorrow = dayKey(addDays(new Date(), 1));
+  const out: { key: string; label: string; events: CalEvent[] }[] = [];
+  for (const e of soon) {
+    const key = dayKey(startDate(e));
+    const last = out.at(-1);
+    if (last?.key === key) last.events.push(e);
+    else {
+      const label = key === today ? "Aujourd'hui" : key === tomorrow ? "Demain" : dayFmt.format(startDate(e));
+      out.push({ key, label, events: [e] });
+    }
+  }
+  return out;
+});
+
 /** Agendas regroupés par compte, agenda principal d'abord. */
 const groups = $derived(
   accounts.map((account) => ({
@@ -100,27 +117,35 @@ function toggleSection(id: string) {
     {:else if soon.length === 0}
       <p class="empty">Rien dans les 7 prochains jours.</p>
     {:else}
-      <ul class="agenda">
-        {#each soon as e (eventKey(e))}
-          <li>
-            <button onclick={() => onSelect(e)} style:--cal-color={colorOf.get(e.calendar_id) ?? "var(--accent)"}>
-              <span class="bar" aria-hidden="true"></span>
-              <span class="text">
+      {#each soonByDay as day (day.key)}
+        <h3 class="day">{day.label}</h3>
+        <ul class="agenda">
+          {#each day.events as e (eventKey(e))}
+            <li>
+              <button
+                onclick={() => onSelect(e)}
+                style:--cal-color={colorOf.get(e.calendar_id) ?? "var(--accent)"}
+                aria-label="{e.title || '(Sans titre)'}, {day.label}{isAllDay(e) ? '' : ` à ${formatStart(e)}`}"
+              >
+                <span class="time">{isAllDay(e) ? "Journée" : formatStart(e)}</span>
+                <span class="bar" aria-hidden="true"></span>
                 <span class="title">{e.title || "(Sans titre)"}</span>
-                <span class="when">{dayFmt.format(startDate(e))}{isAllDay(e) ? "" : ` · ${formatStart(e)}`}</span>
-              </span>
-            </button>
-          </li>
-        {/each}
-      </ul>
+                {#if e.conference}<span class="cam" title="Visio"><Icon name="video" size={13} /></span>{/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/each}
     {/if}
   </section>
+
+  <h2 class="heading">Agendas</h2>
 
   {#each groups as { account, calendars: list } (account.id)}
     <section aria-label="Agendas de {account.email}">
       <div class="account">
         <h2 title={account.email}>
-          <button class="section" aria-expanded={!collapsed.has(account.id)} onclick={() => toggleSection(account.id)}>
+          <button class="section account-name" aria-expanded={!collapsed.has(account.id)} onclick={() => toggleSection(account.id)}>
             <span class="caret"><Icon name="chevron-down" size={12} /></span><span class="label">{account.label}</span>
           </button>
         </h2>
@@ -142,7 +167,6 @@ function toggleSection(id: string) {
           <li>
             <label style:--cal-color={cal.color}>
               <input type="checkbox" checked={cal.visible} onchange={(ev) => onToggle(cal.id, ev.currentTarget.checked)} />
-              <span class="swatch" aria-hidden="true"></span>
               <span class="name">{cal.name}</span>
             </label>
           </li>
@@ -168,12 +192,15 @@ function toggleSection(id: string) {
 </aside>
 
 <style>
+  /* Hiérarchie : titres de section en petites capitales, comptes en
+   * sous-titres, jours en libellés, puis les lignes (13 px). */
   aside {
     width: 272px;
     flex: none;
     display: flex;
     flex-direction: column;
     min-height: 0;
+    font-size: var(--text-s);
     background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
   }
@@ -193,33 +220,54 @@ function toggleSection(id: string) {
     display: flex;
     align-items: center;
     padding-left: 6px;
-    font-weight: var(--weight-semibold);
-    color: var(--fg-dim);
+    font-size: var(--text-m);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.01em;
   }
 
   .content {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 10px 12px;
+    padding: 0 10px 16px;
   }
 
   h2 {
-    margin: 14px 0 2px;
+    margin: 18px 0 2px;
     font-size: inherit;
+  }
+
+  .heading,
+  .section {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-bold);
+    color: var(--fg-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .heading {
+    margin: 22px 0 0;
+    padding: 4px 8px;
   }
 
   .section {
     display: flex;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
-    min-height: 28px;
-    padding: 4px 6px;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    color: var(--fg-dim);
+    min-height: 26px;
+    padding: 3px 6px 3px 4px;
     text-align: left;
+  }
+
+  /* Nom de compte : sous-titre, en casse normale. */
+  .section.account-name {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-dim);
+    text-transform: none;
+    letter-spacing: 0;
   }
 
   .section .label {
@@ -230,6 +278,7 @@ function toggleSection(id: string) {
 
   .caret {
     display: inline-flex;
+    opacity: 0.7;
     transition: transform 160ms var(--ease);
   }
 
@@ -246,22 +295,30 @@ function toggleSection(id: string) {
   .account h2 {
     flex: 1;
     min-width: 0;
+    margin-top: 8px;
   }
 
   .account > button {
-    min-height: 26px;
+    min-height: 24px;
     padding: 2px 8px;
     font-size: var(--text-xs);
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   .icon {
     color: var(--fg-faint);
+    opacity: 0;
+    transition: opacity 120ms var(--ease);
+  }
+
+  .account:hover .icon,
+  .icon:focus-visible {
+    opacity: 1;
   }
 
   .danger {
     color: var(--error);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   ul {
@@ -275,7 +332,6 @@ function toggleSection(id: string) {
   .warn {
     margin: 4px 8px;
     color: var(--fg-dim);
-    font-size: var(--text-s);
   }
 
   .warn {
@@ -289,66 +345,76 @@ function toggleSection(id: string) {
   }
 
   code {
-    font-size: 11px;
+    font-size: var(--text-2xs);
     overflow-wrap: anywhere;
   }
 
   .add {
-    margin-top: 12px;
-    padding: 0 4px;
+    margin-top: 14px;
   }
 
   .add button {
     width: 100%;
     justify-content: flex-start;
     text-align: left;
+    color: var(--fg-dim);
+  }
+
+  /* « À venir » : un libellé par jour, puis heure · barre · titre. */
+  .day {
+    margin: 10px 8px 2px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-dim);
+  }
+
+  .day::first-letter {
+    text-transform: uppercase;
   }
 
   .agenda button {
-    display: flex;
-    align-items: stretch;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: 46px 3px minmax(0, 1fr) auto;
+    align-items: center;
     gap: 8px;
     width: 100%;
+    min-height: 28px;
+    padding: 3px 8px;
     text-align: left;
-    padding: 6px 8px;
   }
 
-  .bar {
-    flex: none;
-    width: 4px;
-    border-radius: 2px;
-    background: var(--cal-color);
-  }
-
-  .text {
-    display: grid;
-    min-width: 0;
-  }
-
-  .title {
-    font-weight: var(--weight-semibold);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .when {
+  .time {
     font-size: var(--text-xs);
     color: var(--fg-dim);
     font-variant-numeric: tabular-nums;
   }
 
-  .when::first-letter {
-    text-transform: uppercase;
+  .bar {
+    align-self: stretch;
+    border-radius: 2px;
+    background: var(--cal-color);
   }
 
+  .title {
+    font-weight: var(--weight-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cam {
+    display: inline-flex;
+    color: var(--fg-dim);
+  }
+
+  /* Agendas : case à cocher aux couleurs de l'agenda. */
   label {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border-radius: 6px;
+    gap: 10px;
+    min-height: 30px;
+    padding: 4px 8px 4px 22px;
+    border-radius: var(--radius-s);
     cursor: pointer;
   }
 
@@ -362,16 +428,28 @@ function toggleSection(id: string) {
     white-space: nowrap;
   }
 
-  input {
-    accent-color: var(--cal-color);
+  input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
     margin: 0;
+    border: 2px solid var(--cal-color);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 120ms var(--ease);
   }
 
-  .swatch {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--cal-color);
+  input[type="checkbox"]:checked {
+    background: var(--cal-color)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 12px no-repeat;
+  }
+
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent-bg) 60%, transparent);
+    outline-offset: 2px;
   }
 </style>
