@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/orthagh/rendez-vous/compare/v0.3.0...v0.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* plus de chevauchement dans la barre d'en-tête ([b86f4c8](https://github.com/orthagh/rendez-vous/commit/b86f4c85ec80b101901e9dd0343213fb1664d74c))
+
 ## [0.3.0](https://github.com/orthagh/rendez-vous/compare/v0.2.0...v0.3.0) (2026-12-13)
 
 
