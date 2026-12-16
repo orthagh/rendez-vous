@@ -186,11 +186,13 @@ const syncProblem = $derived(!!sync && (sync.errors.length > 0 || sync.needs_rea
     justify-content: center;
   }
 
+  /* Groupes de boutons : jamais rétrécis (ils déborderaient sur le voisin) ;
+   * c'est le titre qui cède la place, avec des points de suspension. */
   .group {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 2px;
-    min-width: 0;
   }
 
   .nav .today {
